@@ -382,6 +382,8 @@
     font-size:10.5px; line-height:1.45; color: var(--ink); display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; word-break:break-word; }
   .post .p-desc::before{ content:"📷 "; }
   .post .p-imgs.one .p-desc{ aspect-ratio:4/3; font-size:12px; -webkit-line-clamp:7; padding:10px; }
+  .post .p-credit{ margin-top:4px; max-width:250px; font-size:9.5px; line-height:1.4; color: var(--ink-dim); letter-spacing:.2px; }
+  .post .p-credit a{ color:inherit; text-decoration:none; border-bottom:1px solid rgba(207,192,154,.35); }
   .post .p-foot{ display:flex; align-items:center; justify-content:space-between; margin-top:7px; }
   .post .p-time{ font-size:11px; color: var(--ink-dim); }
   .post .p-like-btn{ background:transparent; border:none; color: var(--ink-dim); font-size:15px; padding:0 4px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; }
@@ -2324,13 +2326,31 @@ function renderFeed(){
         img.addEventListener('click', () => openImageViewer(img.src));
         grid.appendChild(img);
       });
-      // 他们的照片暂时是文字描述，显示成一张"照片卡片"，点开看全文
-      (p.photos || []).forEach(d => {
+      // 他们的照片：Unsplash 搜到了（pics 里有 url）就显示真图；搜不到的、拍的是自己/Milo 的、旧动态，显示成"照片卡片"，点开看全文
+      const descCard = (d) => {
         const card = document.createElement('div'); card.className = 'p-desc'; card.textContent = d;
         card.addEventListener('click', () => openDescViewer(d));
-        grid.appendChild(card);
+        return card;
+      };
+      const credits = []; // 用了谁的照片（Unsplash 要求署名摄影师和 Unsplash）
+      (p.photos || []).forEach((d, i) => {
+        const x = (p.pics || [])[i];
+        if(!x || !x.url){ grid.appendChild(descCard(d)); return; }
+        const img = document.createElement('img'); img.alt = d; img.loading = 'lazy'; img.src = x.url;
+        img.addEventListener('click', () => openImageViewer(x.full || x.url));
+        img.onerror = () => img.replaceWith(descCard(d)); // 图打不开了，退回成文字卡片
+        grid.appendChild(img);
+        if(x.by && !credits.some(c => c.by === x.by)) credits.push(x);
       });
       main.appendChild(grid);
+      if(credits.length){
+        const cr = document.createElement('div'); cr.className = 'p-credit';
+        const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener'; return a; };
+        cr.append('Photo by ');
+        credits.forEach((x, i) => { if(i) cr.append(i === credits.length - 1 ? ' & ' : ', '); cr.append(link(x.byUrl || x.page, x.by)); });
+        cr.append(' on ', link(credits[0].siteUrl || credits[0].page, credits[0].site || 'Unsplash'));
+        main.appendChild(cr);
+      }
     }
     const foot = document.createElement('div'); foot.className = 'p-foot';
     const time = document.createElement('div'); time.className = 'p-time'; time.textContent = feedTime(p.ts);
