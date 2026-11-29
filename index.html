@@ -348,6 +348,20 @@
     background:transparent; border:1px solid rgba(255,255,255,.14); color: var(--ink-dim);
     border-radius:8px; width:22px; height:22px; font-size:12px; cursor:pointer;
   }
+  /* Jes 录语音（第一步：只在手机上录、回放，还不寄出）：录的时候输入栏换成一条录音条 */
+  .rec-bar{ display:none; flex:1; align-items:center; gap:10px; min-height:36px; }
+  .inputbar.recording > :not(.rec-bar){ display:none; }
+  .inputbar.recording .rec-bar{ display:flex; }
+  .rec-dot{ width:9px; height:9px; border-radius:50%; background:#D8A39A; flex:none; animation: recPulse 1.2s ease-in-out infinite; }
+  @keyframes recPulse{ 50%{ opacity:.3; transform:scale(.8); } }
+  .rec-time{ font-size:13px; color: var(--ink); font-variant-numeric: tabular-nums; flex:1; }
+  .rec-time small{ color: var(--ink-dim); font-size:11px; margin-left:6px; }
+  .rec-cancel{ background:transparent; color: var(--ink-dim); border:1px solid rgba(255,255,255,.14); border-radius:16px; padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .voice-preview-bar{ display:flex; align-items:center; gap:10px; padding:8px 14px; border-top:1px solid var(--card-line); }
+  .voice-preview-bar .bubble.voice{ background: var(--bubble-me); color: var(--ink); border-radius:16px; border-top-right-radius:4px; flex:none; }
+  .voice-preview-bar .vp-info{ flex:1; min-width:0; font-size:11.5px; line-height:1.5; color: var(--ink-dim); }
+  .voice-preview-bar .vp-info.err{ color:#D8A39A; }
+  .voice-preview-bar button.vp-btn{ background:transparent; border:1px solid rgba(255,255,255,.14); color: var(--ink-dim); border-radius:12px; padding:3px 10px; font-size:12px; cursor:pointer; font-family:inherit; flex:none; }
   .inputbar{ display:flex; align-items:flex-end; gap:8px; padding: 10px 12px 14px; border-top: 1px solid var(--glass-edge); background: rgba(10,15,12,.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); flex-shrink:0; }
   textarea{ flex:1; resize:none; border-radius:16px; border:1px solid var(--glass-edge); padding: 9px 12px; font-size:16px; font-family:inherit; color: var(--ink); background: rgba(255,255,255,.06); max-height:80px; min-height:36px; outline:none; }
   textarea::placeholder{ color: var(--ink-dim); }
@@ -868,11 +882,24 @@
           <span style="flex:1; font-size:12px; color:var(--ink-dim);">已选好一张图片</span>
           <button id="removeImageBtn">×</button>
         </div>
+        <div class="voice-preview-bar" id="voicePreviewBar" style="display:none;">
+          <span id="voicePreviewSlot"></span>
+          <span class="vp-info" id="voicePreviewInfo"></span>
+          <button class="vp-btn" id="voiceRedoBtn">重录</button>
+          <button class="vp-btn" id="voiceDropBtn">×</button>
+        </div>
         <div class="inputbar">
           <input type="file" id="imageInput" accept="image/*" style="display:none;">
           <button class="attach-btn" id="attachBtn" title="发图片"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="9.8" r="1.6"/><path d="M20.5 15.5l-4.6-4.6-9.4 8.6"/></svg></button>
+          <button class="attach-btn" id="micBtn" title="录语音" style="display:none;"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
           <textarea id="input" rows="1" placeholder="想说点什么…"></textarea>
           <button class="send" id="sendBtn">寄出</button>
+          <div class="rec-bar">
+            <span class="rec-dot"></span>
+            <span class="rec-time" id="recTime">0″</span>
+            <button class="rec-cancel" id="recCancelBtn">取消</button>
+            <button class="send" id="recDoneBtn">录好了</button>
+          </div>
         </div>
        </div>
       </div>
@@ -1149,6 +1176,16 @@ const contactsListEl = document.getElementById('contactsList');
 const chatTabDot = document.getElementById('chatTabDot');
 const statusLineEl = document.getElementById('statusLine');
 const attachBtn = document.getElementById('attachBtn');
+// 录语音用的（逻辑在 sendChat 后面「Jes 录语音」那一段；放在这里是因为 openConv 一打开就要用）
+const micBtn = document.getElementById('micBtn');
+const inputBarEl = document.querySelector('.inputbar');
+const recTimeEl = document.getElementById('recTime');
+const voicePreviewBar = document.getElementById('voicePreviewBar');
+const voicePreviewSlot = document.getElementById('voicePreviewSlot');
+const voicePreviewInfo = document.getElementById('voicePreviewInfo');
+const REC_MAX_SEC = 60; // 最长录一分钟，到了自动停
+let rec = null;          // 正在录的那一次：{ recorder, stream, chunks, t0, timer, cancelled }
+let pendingVoice = null; // 录好、还没寄出的：{ blob, url, dur, mime }
 const imageInput = document.getElementById('imageInput');
 const imagePreviewBar = document.getElementById('imagePreviewBar');
 const imagePreviewThumb = document.getElementById('imagePreviewThumb');
@@ -1320,8 +1357,9 @@ function renderContacts(){
 }
 
 function openConv(cid){
-  if(currentConv !== cid){ cancelReply(); firstShownId = null; }
+  if(currentConv !== cid){ cancelReply(); firstShownId = null; stopRec(true); dropVoice(); }
   currentConv = cid;
+  micBtn.style.display = cid === 'alistair' ? '' : 'none'; // 语音只发给 Alis
   personaNameEl.textContent = contactName(cid);
   personaNameEl.classList.toggle('cjk', hasCJK(contactName(cid)));
   convAvatarBox.innerHTML = '';
@@ -1343,6 +1381,7 @@ function closeConv(fromDrag = false){
   if(!currentConv) return;
   closeMsgMenu();
   hideUnreadPill();
+  stopRec(true); dropVoice();
   currentConv = null;
   renderContacts();
   pushView(contactsView, convView, false, fromDrag);
@@ -1525,7 +1564,7 @@ function toggleVoice(b, v){
   if(Date.now() - menuOpenedAt < 600) return; // 刚长按弹出了菜单，这一下不算点击
   if(voiceNow && voiceNow.b === b){ stopVoice(); return; }
   stopVoice();
-  const audio = new Audio(voiceUrl(v.id));
+  const audio = new Audio(v.src || voiceUrl(v.id)); // v.src：她自己刚录、还在手机里的语音
   audio.loop = b.classList.contains('looping'); // 收藏夹里开了「循环」的，一遍遍放
   voiceNow = { b, audio };
   b.classList.add('playing'); b.classList.remove('broken');
@@ -2231,6 +2270,92 @@ async function sendChat(){
 }
 
 sendBtn.addEventListener('click', sendChat);
+
+// ===== Jes 录语音（第一步：只在手机上录、回放，还不寄出去，先测主屏幕模式下录音稳不稳）=====
+// 点麦克风开始录，「录好了」停下，输入栏上方出现她自己的语音条，可以回放、重录、扔掉。
+// 每次录音都重新向系统要一次麦克风、录完马上关掉（iPhone 主屏幕模式有"第二次就录不了"的报告，这样最稳）。
+function recMime(){ // iPhone 录成 mp4（AAC），电脑 Chrome 多半是 webm
+  if(!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+  return ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+}
+function showVoiceBar(info, isErr){
+  voicePreviewBar.style.display = 'flex';
+  voicePreviewInfo.textContent = info;
+  voicePreviewInfo.classList.toggle('err', !!isErr);
+}
+function dropVoice(){
+  if(voiceNow && voicePreviewSlot.contains(voiceNow.b)) stopVoice();
+  if(pendingVoice) URL.revokeObjectURL(pendingVoice.url);
+  pendingVoice = null;
+  voicePreviewSlot.innerHTML = '';
+  voicePreviewBar.style.display = 'none';
+}
+async function startRec(){
+  if(rec) return;
+  dropVoice();
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+    showVoiceBar('这里录不了音：浏览器不支持录音', true); return;
+  }
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch(e){ showVoiceBar('麦克风没打开（' + (e.name || '') + '）。如果之前点了「不允许」，要去设置里给这个 App 开麦克风', true); return; }
+  const mime = recMime();
+  let recorder;
+  try{ recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+  catch(e){ stream.getTracks().forEach(t => t.stop()); showVoiceBar('录音器启动失败（' + (e.name || '') + ' ' + (e.message || '') + '）', true); return; }
+  const r = { recorder, stream, chunks: [], t0: Date.now(), cancelled: false, mime };
+  rec = r;
+  recorder.addEventListener('dataavailable', e => { if(e.data && e.data.size) r.chunks.push(e.data); });
+  recorder.addEventListener('stop', () => finishRec(r));
+  recorder.addEventListener('error', e => { r.failed = (e.error && e.error.name) || 'error'; });
+  try{ recorder.start(); }
+  catch(e){ r.failed = e.name || 'start'; finishRec(r); return; }
+  inputBarEl.classList.add('recording');
+  recTimeEl.textContent = '0″';
+  r.timer = setInterval(() => {
+    const sec = Math.floor((Date.now() - r.t0) / 1000);
+    recTimeEl.innerHTML = sec + '″' + (sec >= REC_MAX_SEC - 10 ? '<small>还能录 ' + (REC_MAX_SEC - sec) + ' 秒</small>' : '');
+    if(sec >= REC_MAX_SEC) stopRec(false);
+  }, 250);
+}
+function stopRec(cancel){
+  const r = rec;
+  if(!r) return;
+  r.cancelled = !!cancel;
+  r.dur = (Date.now() - r.t0) / 1000;
+  clearInterval(r.timer);
+  inputBarEl.classList.remove('recording');
+  try{ if(r.recorder.state !== 'inactive') r.recorder.stop(); else finishRec(r); }
+  catch(e){ finishRec(r); }
+}
+function finishRec(r){
+  if(r.done) return;
+  r.done = true;
+  clearInterval(r.timer);
+  r.stream.getTracks().forEach(t => t.stop()); // 马上把麦克风还给系统（状态栏的橙点会消失）
+  if(rec === r){ rec = null; inputBarEl.classList.remove('recording'); }
+  if(r.cancelled) return;
+  const dur = r.dur || (Date.now() - r.t0) / 1000;
+  const type = r.recorder.mimeType || r.mime || 'audio/mp4';
+  const blob = new Blob(r.chunks, { type });
+  if(r.failed){ showVoiceBar('录音中途出错了（' + r.failed + '）', true); return; }
+  if(!blob.size){ showVoiceBar('录到的是空的（0 字节）。截图发给克克，这就是要查的那个坑', true); return; }
+  if(dur < 1){ showVoiceBar('太短了，没听清', true); return; }
+  const url = URL.createObjectURL(blob);
+  pendingVoice = { blob, url, dur, mime: type };
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  fillVoice(b, { id: 'mine' + Date.now(), src: url, dur });
+  voicePreviewSlot.appendChild(b);
+  showVoiceBar('试录 · 还寄不出去（下一步接上后端）· ' + type.split(';')[0] + ' · ' + Math.max(1, Math.round(blob.size / 1024)) + 'KB');
+}
+micBtn.addEventListener('click', startRec);
+document.getElementById('recDoneBtn').addEventListener('click', () => stopRec(false));
+document.getElementById('recCancelBtn').addEventListener('click', () => stopRec(true));
+document.getElementById('voiceRedoBtn').addEventListener('click', startRec);
+document.getElementById('voiceDropBtn').addEventListener('click', dropVoice);
+// 录到一半切到后台、锁屏：把录到的留下（iPhone 切走以后麦克风本来也会被停掉）
+document.addEventListener('visibilitychange', () => { if(document.hidden && rec) stopRec(false); });
 input.addEventListener('keydown', (e) => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); } });
 
 // App 开着的时候定时看一眼有没有新消息：正在聊的人在线时每 4 秒，其他情况每 15 秒；从后台切回来也马上看一眼
