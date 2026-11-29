@@ -3064,12 +3064,21 @@ async function wbToggleDone(t, div, box){
   }catch(e){ div.classList.remove('leaving'); box.classList.toggle('on', !done); wbFlash(e.message); }
 }
 
+// 每 30 秒同步一次都会调到这里。iPhone 的 Safari 整块换掉内容时会把纸滚回最上面（Jes 放着不动，信就自己跑到顶上），
+// 所以：内容没变就一个字都不碰；变了才换，换完放回她原来看到的位置（原来在最底下就继续停在最底下）
+let wbBackHtml = '';
+function wbKeepScroll(el, swap){
+  const top = el.scrollTop, atBottom = el.scrollHeight - top - el.clientHeight < 40;
+  swap();
+  el.scrollTop = atBottom && el.id === 'wbBack' ? el.scrollHeight : top;
+}
 function wbRender(){
-  const front = wbEl('wbFront'), back = wbEl('wbBack');
+  const realFront = wbEl('wbFront'), back = wbEl('wbBack');
   wbEl('wbRolesBtn').classList.toggle('gone', wbLocked);
   wbEl('wbDaysBtn').classList.toggle('gone', wbLocked);
   wbEl('wbFlip').classList.toggle('gone', wbLocked);
   if(wbLocked){
+    const front = realFront; wbBackHtml = '';
     front.innerHTML = '<div class="wb-head"><h1>Locked</h1><span class="sub">这张纸上了锁</span></div>' +
       '<div class="wb-lock">写下工作台的钥匙（就是在 Render 里设的 WORKBENCH_KEY）。只要写一次，这台手机会记住。' +
       '<input type="password" id="wbKeyIn" autocomplete="off" placeholder="钥匙"><button id="wbKeyGo">打开 ›</button><div class="wb-err" id="wbKeyErr"></div></div>';
@@ -3084,6 +3093,7 @@ function wbRender(){
     back.innerHTML = '';
     return;
   }
+  const front = document.createElement('div'); // 先在旁边画好，和纸上的比一比再决定换不换
   front.innerHTML = '<div class="wb-head"><h1>On my desk</h1><span class="sub">手头的事</span></div>';
   const live = wb.tasks.filter(t => t.status === 'todo');
   const longs = live.filter(wbIsLong).sort(wbByStart);
@@ -3114,12 +3124,17 @@ function wbRender(){
     front.insertAdjacentHTML('beforeend', '<div class="wb-band" style="margin-top:18px">搁置</div>');
     holds.forEach(t => front.appendChild(wbTaskRow(t)));
   }
+  if(front.innerHTML !== realFront.innerHTML) wbKeepScroll(realFront, () => realFront.replaceChildren(...front.childNodes));
   // 背面：信
-  back.innerHTML = '<div class="wb-head"><h1>Letters</h1><span class="sub">往来</span></div>' +
+  const backHtml = '<div class="wb-head"><h1>Letters</h1><span class="sub">往来</span></div>' +
     (wb.letters.length ? '' : '<div class="wb-empty">还没有人写信。</div>') +
     wb.letters.map(l => '<div class="wb-letter" data-id="' + l.id + '">' + wbBrief(l) + wbParas(l.text) + '<div class="sig">' + wbSeals(l, 'inline') + wbStars(l) + ' <span class="wb-who ' + l.by + '">— ' + (WB_NAME[l.by] || l.by) + '</span><span class="wb-ts">' + wbStamp(l.ts) + '</span></div></div>').join('');
-  back.querySelectorAll('.wb-letter').forEach(el => { const l = wb.letters.find(x => x.id === el.dataset.id);
-    if(l) wbLongPress(el, (x, y) => wbStampMenu(x, y, { on: 'letter', letter_id: l.id }, l, wbRender)); });
+  if(backHtml !== wbBackHtml || !back.firstChild){
+    wbBackHtml = backHtml;
+    wbKeepScroll(back, () => { back.innerHTML = backHtml; });
+    back.querySelectorAll('.wb-letter').forEach(el => { const l = wb.letters.find(x => x.id === el.dataset.id);
+      if(l) wbLongPress(el, (x, y) => wbStampMenu(x, y, { on: 'letter', letter_id: l.id }, l, wbRender)); });
+  }
   if(wbEl('wbCard') && !wbEl('wbCard').classList.contains('gone')) wbRenderCard();
   if(typeof wbBackPill === 'function') requestAnimationFrame(wbBackPill);
 }
