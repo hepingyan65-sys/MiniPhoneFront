@@ -1602,6 +1602,18 @@ function fillVoice(b, v){
 function voiceTranscript(v){
   const box = document.createElement('div');
   box.className = 'vtrans';
+  if(v.said !== undefined || v.sending){ // 她自己发的语音：一行转出来的文字，(laughter) 这种声音画成灰色斜体
+    const line = document.createElement('div');
+    if(v.sending) line.textContent = '正在寄出，文字马上就好…';
+    else if(!v.said) line.textContent = '这条没转出文字（他那边是"没听清"）';
+    else String(v.said).split(/(\([^)]*\))/).forEach(part => {
+      if(!part) return;
+      if(/^\([^)]*\)$/.test(part)){ const t = document.createElement('span'); t.className = 'vtag'; t.textContent = part; line.appendChild(t); }
+      else line.appendChild(document.createTextNode(part));
+    });
+    box.appendChild(line);
+    return box;
+  }
   const en = document.createElement('div');
   String(v.en || '').split(/(\[[^\]]*\])/).forEach(part => {
     if(!part) return;
@@ -1696,7 +1708,7 @@ let replyingTo = null; // 正在引用的那条消息的 id
 function findMsg(id){ return currentConv ? historyOf(currentConv).find(m => m.id === id) : null; }
 function snippetOf(m){
   if(!m) return '原消息已经不在了';
-  let t = (m.photo ? '[照片] ' + (m.photo.desc || '') : m.voice ? '[语音] ' + (m.voice.zh || '') : (m.text || (m.hadImage ? '[图片]' : ''))).replace(/\s+/g, ' ');
+  let t = (m.photo ? '[照片] ' + (m.photo.desc || '') : m.voice ? '[语音] ' + (m.voice.zh || m.voice.said || '') : (m.text || (m.hadImage ? '[图片]' : ''))).replace(/\s+/g, ' ');
   if(m.role !== 'user' && !m.photo && !m.voice){ const s = splitAction(t); t = s.speech || s.action; } // 引用框里也只放他说的话
   return (m.role === 'user' ? '我' : (m.speaker ? speakerName(m.speaker) : contactName(currentConv))) + '：' + t;
 }
@@ -1767,9 +1779,9 @@ function openMsgMenu(b){
     acts.appendChild(btn);
   };
   addItem('引用', () => startReply(m));
-  const copyText = m.voice ? m.voice.en : m.text; // 语音复制的是英文原话
+  const copyText = m.voice ? (m.voice.en || m.voice.said) : m.text; // 他的语音复制英文原话，她的复制转出来的文字
   if(copyText) addItem('复制', () => { if(navigator.clipboard) navigator.clipboard.writeText(copyText).catch(() => {}); });
-  if(m.voice && m.voice.id) addItem(isVoiceFav(m) ? '取消收藏' : '收藏', () => toggleVoiceFav(m));
+  if(m.voice && m.voice.id && m.role !== 'user') addItem(isVoiceFav(m) ? '取消收藏' : '收藏', () => toggleVoiceFav(m));
   document.body.appendChild(menuEl);
   // 菜单放在气泡上方，上面放不下就放下方
   const r = b.getBoundingClientRect(), mw = menuEl.offsetWidth, mh = menuEl.offsetHeight;
@@ -2235,6 +2247,7 @@ async function syncMessages(cid){
 }
 
 async function sendChat(){
+  if(pendingVoice && currentConv === 'alistair'){ sendVoice(); return; } // 录好了语音：这次寄的是语音（输入框里的字留着）
   const text = input.value.trim();
   const image = selectedImage;
   if(!text && !image) return;
@@ -2271,8 +2284,8 @@ async function sendChat(){
 
 sendBtn.addEventListener('click', sendChat);
 
-// ===== Jes 录语音（第一步：只在手机上录、回放，还不寄出去，先测主屏幕模式下录音稳不稳）=====
-// 点麦克风开始录，「录好了」停下，输入栏上方出现她自己的语音条，可以回放、重录、扔掉。
+// ===== Jes 录语音：录好以后点「寄出」寄给 Alis =====
+// 点麦克风开始录，「录好了」停下，输入栏上方出现她自己的语音条，可以回放、重录、扔掉，点「寄出」寄出去。
 // 每次录音都重新向系统要一次麦克风、录完马上关掉（iPhone 主屏幕模式有"第二次就录不了"的报告，这样最稳）。
 function recMime(){ // iPhone 录成 mp4（AAC），电脑 Chrome 多半是 webm
   if(!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
@@ -2291,7 +2304,7 @@ function dropVoice(){
   voicePreviewBar.style.display = 'none';
 }
 async function startRec(){
-  if(rec) return;
+  if(rec || sendingConv) return; // 正在寄上一条的时候先不录
   dropVoice();
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
     showVoiceBar('这里录不了音：浏览器不支持录音', true); return;
@@ -2347,7 +2360,54 @@ function finishRec(r){
   b.className = 'bubble';
   fillVoice(b, { id: 'mine' + Date.now(), src: url, dur });
   voicePreviewSlot.appendChild(b);
-  showVoiceBar('试录 · 还寄不出去（下一步接上后端）· ' + type.split(';')[0] + ' · ' + Math.max(1, Math.round(blob.size / 1024)) + 'KB');
+  showVoiceBar('录好了，点「寄出」寄给他');
+}
+// 寄出语音：聊天里先放一条她的语音条（手机里的录音），后端存好、转好文字以后换成正式那一条
+// 没寄出去：录音还留在输入栏上方，可以再点「寄出」，绝不弄丢
+function blobToBase64(blob){
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).replace(/^data:[^,]*,/, ''));
+    fr.onerror = () => reject(new Error('读不出这段录音'));
+    fr.readAsDataURL(blob);
+  });
+}
+async function sendVoice(){
+  const cid = currentConv, pv = pendingVoice;
+  if(!pv || sendingConv) return;
+  if(!backendUrl){ alert('先去"设置"填后端地址'); return; }
+  const replyTo = replyingTo;
+  cancelReply();
+  sendBtn.disabled = true; micBtn.disabled = true;
+  sendingConv = cid;
+  voicePreviewBar.style.display = 'none';
+  if(emptyNote){ emptyNote.remove(); emptyNote = null; }
+  maybeTimeDivider(Date.now());
+  const bubble = addBubble(chatEl, 'user', '', null, { voice: { id: 'sending' + Date.now(), src: pv.url, dur: pv.dur, sending: true }, replyTo });
+  const row = bubble.closest('.row');
+  try{
+    const data = await blobToBase64(pv.blob);
+    const res = await api('/send', { method: 'POST', body: { conv: cid, voice: { data, mime: pv.mime, dur: Math.round(pv.dur) }, replyTo }, timeout: 90000 });
+    const m = res.message;
+    historyOf(cid).push(m);
+    save.history(cid);
+    markRead(cid);
+    if(voiceNow && voiceNow.b === bubble) stopVoice();
+    if(cid === currentConv && row && row.parentNode){ // 换成后端那一条（播放走后端，转文字里是他"听到"的内容）
+      const tmp = document.createElement('div');
+      addBubble(tmp, 'user', '', null, { id: m.id, voice: m.voice, replyTo: m.replyTo });
+      row.replaceWith(tmp.firstChild);
+    }
+    if(pendingVoice === pv) dropVoice();
+    else URL.revokeObjectURL(pv.url);
+  }catch(e){
+    if(row) row.remove();
+    if(pendingVoice === pv && cid === currentConv) showVoiceBar('没寄出去（' + e.message + '）。录音还在，可以再点「寄出」', true);
+    else alert('给' + contactName(cid) + '的语音没寄出去：' + e.message);
+  }finally{
+    sendingConv = null;
+    sendBtn.disabled = false; micBtn.disabled = false;
+  }
 }
 micBtn.addEventListener('click', startRec);
 document.getElementById('recDoneBtn').addEventListener('click', () => stopRec(false));
