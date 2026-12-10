@@ -530,6 +530,17 @@
   .wb-task .grp{ font-weight:400; font-size:10px; color: var(--ink-soft); letter-spacing:.05em; margin-left:6px; }
   .wb-task .meta{ font-size:10px; color: var(--ink-soft); margin-top:1px; letter-spacing:.04em; }
   .wb-task .meta b, .wb-hi{ font-weight:400; color: var(--red); }
+  /* 截止：「12/11 交 · 还剩 1 天」，红墨水；离得近的（今天、明天、过了）加粗一点 */
+  .wb-due{ color: var(--red); white-space:nowrap; }
+  .wb-due.near{ font-weight:600; }
+  .wb-long .wb-due{ font-size:10.5px; margin-left:6px; }
+  /* 克克、Muse 在这页问了 Jes、在等她回：标题后面一个朱红的小点，像用笔尖点了一下 */
+  .wb-ask{ display:inline-block; width:7px; height:7px; margin-left:6px; vertical-align:.32em; border-radius:50%;
+    background: radial-gradient(circle at 38% 35%, #C2513C 0 45%, var(--red) 70%); box-shadow:0 0 0 2px rgba(154,58,44,.14); animation: wbAsk 2.4s ease-in-out infinite; }
+  @keyframes wbAsk{ 50%{ box-shadow:0 0 0 4px rgba(154,58,44,.06); } }
+  @media (prefers-reduced-motion: reduce){ .wb-ask{ animation:none; } }
+  .wbp-note.asking .wb-ask-tag{ display:inline-block; margin-left:6px; font-size:10px; color: var(--red); letter-spacing:.06em; }
+  .wbp-note.asking .wb-ask-tag::before{ content:''; display:inline-block; width:5px; height:5px; margin-right:4px; vertical-align:.15em; border-radius:50%; background: var(--red); }
   .wb-task.hold{ opacity:.55; }
   /* 铅笔字：还没想好要不要做的事。石墨灰、不加粗、字边有一点铅笔蹭开的毛；方框是虚线。定下来"描成墨水"时，字从灰慢慢晕成墨色（.inked） */
   .wb{ --graphite: rgba(78,78,74,.66); }
@@ -3194,11 +3205,26 @@ function wbSpan(t){ // 跨了几天
 const wbChildren = id => wb.tasks.filter(t => t.parent === id);
 const wbIsLong = t => !t.parent && (wbChildren(t.id).length > 0 || wbSpan(t) >= 3); // 长线：下面挂着小事，或者跨三天以上
 const wbByStart = (a, b) => (a.start || '9999') < (b.start || '9999') ? -1 : (a.start || '9999') > (b.start || '9999') ? 1 : a.createdAt - b.createdAt;
+// 截止：「12/11 交 · 还剩 3 天」「明天交」「今天交」「过了 2 天」
+function wbDue(t){
+  if(!t.due) return '';
+  const d = wbDate(t.due), left = Math.round((new Date(d + 'T00:00:00Z') - new Date(wbJpToday() + 'T00:00:00Z')) / 86400000);
+  const txt = left === 0 ? '今天交' : left === 1 ? '明天交' : left < 0 ? wbDay(d) + ' 交 · 过了 ' + (-left) + ' 天' : wbDay(d) + ' 交 · 还剩 ' + left + ' 天';
+  return '<span class="wb-due' + (left <= 1 ? ' near' : '') + '">' + txt + '</span>';
+}
+// 克克、Muse 在这页问了她、还在等她回的段落（她在这页写过话就算回了；和后端 openAsks 一样算）
+function wbOpenAsks(t){
+  const body = t.body || [];
+  const lastJes = Math.max(0, ...body.filter(n => n.by === 'jes').map(n => n.editedAt || n.ts));
+  return body.filter(n => n.ask && n.by !== 'jes' && n.ts > lastJes);
+}
+const wbAskDot = t => t.status !== 'done' && wbOpenAsks(t).length ? '<span class="wb-ask" title="有问题在等你回"></span>' : '';
 function wbMeta(t, withGroup){
   const bits = [];
   const c = wbClock(t.start);
   if(t.end){ bits.push((c ? c + ' ' : '') + '→ ' + wbDay(t.end) + (wbClock(t.end) ? ' ' + wbClock(t.end) : '')); }
   else if(t.start) bits.push(c || '全天');
+  if(t.due && t.status !== 'done') bits.push(wbDue(t));
   if(t.category) bits.push(wbEsc(t.category));
   if(t.priority) bits.push(t.priority === 'high' ? '<b>高</b>' : WB_PRI[t.priority]);
   return bits.join(' · ');
@@ -3223,7 +3249,7 @@ function wbGroupByDay(items){
     tomorrow: { label: label('明天', tomorrow), cls: '', list: [] },
     week: { label: '这周', cls: '', list: [] },
     later: { label: '以后', cls: '', list: [] },
-    none: { label: '没写日期', cls: '', list: [] }
+    none: { label: '还没排哪天做', cls: '', list: [] }
   };
   items.forEach(t => {
     const s = wbDate(t.start), e = wbDate(t.end);
@@ -3251,7 +3277,7 @@ function wbTaskRow(t, opts = {}){
   const p = t.parent && wb.tasks.find(x => x.id === t.parent);
   div.innerHTML = (opts.noDate ? '' : '<span class="date">' + wbDay(t.start) + '</span>') +
     '<div class="row">' + (t.status === 'hold' ? '' : '<button class="wb-box' + (t.status === 'done' ? ' on' : '') + '" aria-label="做完了"><i></i></button>') +
-    '<button class="main"><div class="title">' + wbEsc(t.title) + wbStars(t, 'mini') + (p && !opts.noGroup ? '<span class="grp">· ' + wbEsc(p.title) + '</span>' : '') + '</div>' +
+    '<button class="main"><div class="title">' + wbEsc(t.title) + wbAskDot(t) + wbStars(t, 'mini') + (p && !opts.noGroup ? '<span class="grp">· ' + wbEsc(p.title) + '</span>' : '') + '</div>' +
     (wbMeta(t) ? '<div class="meta">' + wbMeta(t) + '</div>' : '') + '</button></div>' +
     (div.classList.contains('circled') && t.circle.note ? '<div class="wb-circle-note">' + wbEsc(t.circle.note).replace(/([，,；;])\s*/, '$1<br>') + '</div>' : ''); // 有逗号就在第一个逗号后换行，免得把一个词拆开
   div.querySelector('.main').addEventListener('click', () => wbOpenPage(t.id));
@@ -3308,7 +3334,7 @@ function wbRender(){
     front.insertAdjacentHTML('beforeend', '<div class="wb-band">长线</div>');
     longs.forEach(t => {
       const b = document.createElement('button'); b.className = 'wb-long';
-      b.innerHTML = wbEsc(t.title) + '<span class="r">' + (t.start ? wbDay(t.start) + (t.end ? ' – ' + wbDay(t.end) : '') : '') + '</span>';
+      b.innerHTML = wbEsc(t.title) + wbAskDot(t) + '<span class="r">' + (t.start ? wbDay(t.start) + (t.end ? ' – ' + wbDay(t.end) : '') : '') + '</span>' + wbDue(t);
       b.addEventListener('click', () => wbOpenPage(t.id));
       front.appendChild(b);
     });
@@ -3371,7 +3397,7 @@ function wbClosePage(){
 function wbRenderPage(){
   const box = wbEl('wbPageIn');
   const isNew = wbPageId === 'new';
-  const t = isNew ? { title: '', status: 'todo', start: '', end: '', category: '', priority: '', remind: '', claude: '', muse: '', parent: wbNewParent, body: [] } : wb.tasks.find(x => x.id === wbPageId);
+  const t = isNew ? { title: '', status: 'todo', start: '', end: '', due: '', category: '', priority: '', remind: '', claude: '', muse: '', parent: wbNewParent, body: [] } : wb.tasks.find(x => x.id === wbPageId);
   if(!t){ wbClosePage(); return; }
   const kids = isNew ? [] : wbChildren(t.id).sort(wbByStart);
   const canParent = !kids.length; // 自己下面挂着小事的，不能再挂到别处
@@ -3393,7 +3419,7 @@ function wbRenderPage(){
       (isNew ? '' : '<div class="wbp-prop"><span class="k">红圈</span><span class="v">' + (wbCircled(t)
         ? '<span class="wb-circle-note" style="margin:0">' + (t.circle.note ? wbEsc(t.circle.note) : '今天圈着') + '<span class="by">' + (WB_NAME[t.circle.by] || '') + '</span></span><button class="wbp-opt" id="wbCircleBtn" data-on="">擦掉</button>'
         : '<button class="wbp-opt" id="wbCircleBtn" data-on="1">今天圈起来</button>') + '</span></div>') +
-      when('start', '开始') + when('end', '结束') +
+      when('due', '截止') + when('start', '哪天做') + when('end', '做到') +
       text('category', '类别', '学习、搬家、社团……') +
       '<div class="wbp-prop"><span class="k">优先级</span><span class="v">' + opt('priority', 'high', '高', true) + opt('priority', 'mid', '中') + opt('priority', 'low', '低') + opt('priority', '', '不分') + '</span></div>' +
       text('remind', '提醒', '什么时候、谁来提醒') +
@@ -3461,9 +3487,10 @@ function wbRenderPage(){
   }
   // 大家一起写的草稿：一段一段，前面署名
   const notes = wbEl('wbNotes');
+  const asking = new Set(wbOpenAsks(t).map(n => n.id));
   t.body.forEach(n => {
-    const p = document.createElement('div'); p.className = 'wbp-note';
-    p.innerHTML = wbBrief(n) + '<span class="wb-who ' + n.by + '">' + (WB_NAME[n.by] || n.by) + '：</span>' + wbParas(n.text) + '<span class="wb-ts">' + wbStamp(n.ts) + (n.editedAt && n.by !== 'jes' ? ' 改过' : '') + '</span>' + wbStars(n) + wbSeals(n);
+    const p = document.createElement('div'); p.className = 'wbp-note' + (asking.has(n.id) ? ' asking' : '');
+    p.innerHTML = wbBrief(n) + '<span class="wb-who ' + n.by + '">' + (WB_NAME[n.by] || n.by) + '：</span>' + wbParas(n.text) + '<span class="wb-ts">' + wbStamp(n.ts) + (n.editedAt && n.by !== 'jes' ? ' 改过' : '') + '</span>' + (asking.has(n.id) ? '<span class="wb-ask-tag">等你回</span>' : '') + wbStars(n) + wbSeals(n);
     p.addEventListener('click', () => { if(!wbJustLong(p)) wbEditNote(t, n, p); });
     wbLongPress(p, (x, y) => { if(!p.querySelector('textarea')) wbStampMenu(x, y, { on: 'note', task_id: t.id, note_id: n.id }, n, wbRenderPage); });
     notes.appendChild(p);
