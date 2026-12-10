@@ -535,10 +535,10 @@
   .wb-due.near{ font-weight:600; }
   .wb-long .wb-due{ font-size:10.5px; margin-left:6px; }
   /* 克克、Muse 在这页问了 Jes、在等她回：标题后面一个朱红的小点，像用笔尖点了一下 */
-  .wb-ask{ display:inline-block; width:7px; height:7px; margin-left:6px; vertical-align:.32em; border-radius:50%;
+  .wb-askdot{ display:inline-block; width:7px; height:7px; margin-left:6px; vertical-align:.32em; border-radius:50%;
     background: radial-gradient(circle at 38% 35%, #C2513C 0 45%, var(--red) 70%); box-shadow:0 0 0 2px rgba(154,58,44,.14); animation: wbAsk 2.4s ease-in-out infinite; }
   @keyframes wbAsk{ 50%{ box-shadow:0 0 0 4px rgba(154,58,44,.06); } }
-  @media (prefers-reduced-motion: reduce){ .wb-ask{ animation:none; } }
+  @media (prefers-reduced-motion: reduce){ .wb-askdot{ animation:none; } }
   .wbp-note.asking .wb-ask-tag{ display:inline-block; margin-left:6px; font-size:10px; color: var(--red); letter-spacing:.06em; }
   .wbp-note.asking .wb-ask-tag::before{ content:''; display:inline-block; width:5px; height:5px; margin-right:4px; vertical-align:.15em; border-radius:50%; background: var(--red); }
   .wb-task.hold{ opacity:.55; }
@@ -3218,7 +3218,7 @@ function wbOpenAsks(t){
   const lastJes = Math.max(0, ...body.filter(n => n.by === 'jes').map(n => n.editedAt || n.ts));
   return body.filter(n => n.ask && n.by !== 'jes' && n.ts > lastJes);
 }
-const wbAskDot = t => t.status !== 'done' && wbOpenAsks(t).length ? '<span class="wb-ask" title="有问题在等你回"></span>' : '';
+const wbAskDot = t => t.status !== 'done' && wbOpenAsks(t).length ? '<span class="wb-askdot" title="有问题在等你回"></span>' : '';
 function wbMeta(t, withGroup){
   const bits = [];
   const c = wbClock(t.start);
