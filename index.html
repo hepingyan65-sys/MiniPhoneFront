@@ -1075,6 +1075,14 @@ const save = {
   },
 };
 
+// 她是不是真的在看：最近 10 分钟里碰过页面（点、滑、打字），或者刚把 App 切到前面来。
+// 电脑上挂着页面一整晚、没人碰，拉消息时就带 seen=0，后端不会以为她醒着
+const SEEN_IDLE_MS = 10 * 60 * 1000;
+let lastTouchAt = Date.now();
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => document.addEventListener(t, () => { lastTouchAt = Date.now(); }, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') lastTouchAt = Date.now(); });
+const seenQ = () => '&seen=' + (Date.now() - lastTouchAt < SEEN_IDLE_MS ? 1 : 0);
+
 // 统一的请求函数：带超时，返回内容看不懂时给出明确报错
 async function api(path, { method = 'GET', body, timeout = 60000 } = {}){
   const controller = new AbortController();
@@ -2018,7 +2026,7 @@ async function openProfile(cid){
   profileView.classList.add('open');
   // 问后端他那边几点、大概在干嘛（after 写得很大，只要状态，不要消息）
   try{
-    const data = await api('/messages?conv=' + encodeURIComponent(cid) + '&after=9999999999999', { timeout: 15000 });
+    const data = await api('/messages?conv=' + encodeURIComponent(cid) + '&after=9999999999999' + seenQ(), { timeout: 15000 });
     const st = data && data.status;
     if(st && profileOf === cid) nowEl.textContent = (info.where || '') + ' ' + st.time + ' · ' + (ACTIVITY_LABEL[st.activity] || '');
   }catch(e){ if(profileOf === cid) nowEl.textContent = info.where || ''; }
@@ -2210,7 +2218,7 @@ async function syncMessages(cid){
   try{
     const h = historyOf(cid);
     const after = h.length ? h[h.length - 1].ts : 0;
-    const data = await api('/messages?conv=' + encodeURIComponent(cid) + '&after=' + after, { timeout: 30000 });
+    const data = await api('/messages?conv=' + encodeURIComponent(cid) + '&after=' + after + seenQ(), { timeout: 30000 });
     updateStatus(cid, data.status);
     let added = false, edited = false, reacted = false;
     const fresh = [];
@@ -2606,7 +2614,7 @@ function updateFeedDot(){
 async function syncFeed(){
   if(!backendUrl) return;
   try{
-    const data = await api('/feed', { timeout: 20000 });
+    const data = await api('/feed?' + seenQ().slice(1), { timeout: 20000 });
     if(data && Array.isArray(data.posts)){
       const changed = JSON.stringify(data.posts) !== JSON.stringify(feed);
       feed = data.posts;
