@@ -3432,7 +3432,7 @@ function wbRenderPage(){
       '<div class="wbp-prop"><span class="k">优先级</span><span class="v">' + opt('priority', 'high', '高', true) + opt('priority', 'mid', '中') + opt('priority', 'low', '低') + opt('priority', '', '不分') + '</span></div>' +
       text('remind', '提醒', '什么时候、谁来提醒') +
       text('claude', '分工', '这件事里 Claude 做什么', 'claude') +
-      text('muse', '', '这件事里 Muse 做什么', 'muse') +
+      (t.muse ? text('muse', '', '以前分给 Muse 的', 'muse') : '') + // Muse 离开了：只有旧数据里写过的才显示
       (canParent ? '<div class="wbp-prop"><span class="k">属于</span><span class="v"><select class="wbp-sel" data-f="parent"><option value="">（不属于哪条长线）</option>' +
         parents.map(p => '<option value="' + p.id + '"' + (p.id === t.parent ? ' selected' : '') + '>' + wbEsc(p.title) + '</option>').join('') + '</select></span></div>' : '') +
     '</div>' +
@@ -3663,7 +3663,7 @@ function wbRenderCard(){
   const duty = who => live.filter(t => t[who]).sort(wbByStart).map(t => '<li><span class="t">' + wbEsc(t.title) + '</span> <span class="d">— ' + wbEsc(t[who]) + '</span></li>').join('') || '<li class="d">（还没有）</li>';
   const done = wb.tasks.filter(t => t.status === 'done').sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   box.innerHTML = '<div class="wb-head" style="margin-bottom:8px"><h1 style="font-size:20px">Who does what</h1><span class="sub">分工</span></div>' +
-    ['claude', 'muse'].map(w => '<h3><span class="wb-who ' + w + '">' + WB_NAME[w] + '</span></h3>' +
+    ['claude'].map(w => '<h3><span class="wb-who ' + w + '">' + WB_NAME[w] + '</span></h3>' +
       '<textarea rows="1" data-r="' + w + '" placeholder="平时归 ' + WB_NAME[w] + ' 管的事">' + wbEsc((wb.roles || {})[w]) + '</textarea>' +
       '<ul>' + duty(w) + '</ul>').join('') +
     '<h3 style="margin-top:20px">Archive <span class="wb-ts" style="font-family:Noto Serif SC;letter-spacing:.15em">做完的事</span></h3>' +
