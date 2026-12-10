@@ -3405,7 +3405,7 @@ function wbClosePage(){
 function wbRenderPage(){
   const box = wbEl('wbPageIn');
   const isNew = wbPageId === 'new';
-  const t = isNew ? { title: '', status: 'todo', start: '', end: '', due: '', category: '', priority: '', remind: '', claude: '', muse: '', parent: wbNewParent, body: [] } : wb.tasks.find(x => x.id === wbPageId);
+  const t = isNew ? { title: '', status: 'todo', start: '', end: '', due: '', category: '', priority: '', remind: '', remindAt: '', claude: '', muse: '', parent: wbNewParent, body: [] } : wb.tasks.find(x => x.id === wbPageId);
   if(!t){ wbClosePage(); return; }
   const kids = isNew ? [] : wbChildren(t.id).sort(wbByStart);
   const canParent = !kids.length; // 自己下面挂着小事的，不能再挂到别处
@@ -3430,7 +3430,8 @@ function wbRenderPage(){
       when('due', '截止') + when('start', '哪天做') + when('end', '做到') +
       text('category', '类别', '学习、搬家、社团……') +
       '<div class="wbp-prop"><span class="k">优先级</span><span class="v">' + opt('priority', 'high', '高', true) + opt('priority', 'mid', '中') + opt('priority', 'low', '低') + opt('priority', '', '不分') + '</span></div>' +
-      text('remind', '提醒', '什么时候、谁来提醒') +
+      when('remindAt', '提醒') + // 到点手机会响「克克 · 提醒」；只选日期 = 那天早上 9 点
+      (t.remind ? text('remind', '', '以前写的提醒') : '') + // 旧的一句话提醒，写过的才留着
       text('claude', '分工', '这件事里 Claude 做什么', 'claude') +
       (t.muse ? text('muse', '', '以前分给 Muse 的', 'muse') : '') + // Muse 离开了：只有旧数据里写过的才显示
       (canParent ? '<div class="wbp-prop"><span class="k">属于</span><span class="v"><select class="wbp-sel" data-f="parent"><option value="">（不属于哪条长线）</option>' +
