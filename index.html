@@ -3080,7 +3080,19 @@ const WB_NAME = { jes: 'Jes', claude: 'Claude', muse: 'Muse' };
 const WB_PRI = { high: '高', mid: '中', low: '低' };
 const wbEl = id => document.getElementById(id);
 let wbKey = localStorage.getItem('mp_wb_key') || '';
-let wb = (() => { try{ return JSON.parse(localStorage.getItem('mp_wb')) || null; }catch(_){ return null; } })() || { tasks: [], letters: [], roles: {} };
+// Muse 离开了（12/10），Jes 定的：她写过的话、信、章、星星在纸上一律不显示（后端数据还在，只是不画出来）。
+// 后端给什么都先过一遍这里：数组里 by 是 muse 的段落、信（带 text 的）拿掉；stamps / stars 里她的拿掉。她建的事情本身照常显示（那是 Jes 的事）。
+function wbNoMuse(x){
+  if(Array.isArray(x)) return x.filter(i => !(i && typeof i === 'object' && i.by === 'muse' && 'text' in i)).map(wbNoMuse);
+  if(x && typeof x === 'object'){
+    for(const k of Object.keys(x)){
+      if((k === 'stamps' || k === 'stars') && Array.isArray(x[k])) x[k] = x[k].filter(v => !v || v.by !== 'muse');
+      else if(x[k] && typeof x[k] === 'object') x[k] = wbNoMuse(x[k]);
+    }
+  }
+  return x;
+}
+let wb = wbNoMuse((() => { try{ return JSON.parse(localStorage.getItem('mp_wb')) || null; }catch(_){ return null; } })() || { tasks: [], letters: [], roles: {} });
 let wbLocked = !wbKey;   // 没钥匙、或者钥匙不对：纸上锁着
 let wbPageId = null;     // 正在看哪一页（'new' = 正在写一件新的事）
 let wbNewParent = '';    // 新写的这件事挂在哪个长线下面
@@ -3175,7 +3187,7 @@ async function wbApi(path, body){
     try{ data = await res.json(); }catch(_){ throw new Error('后端返回了看不懂的内容（状态码 ' + res.status + '）'); }
     if(res.status === 401){ wbLocked = true; wbRender(); }
     if(!res.ok) throw new Error(data.error || '请求失败');
-    return data;
+    return wbNoMuse(data);
   }catch(e){
     if(e.name === 'AbortError') throw new Error('后端太久没回应，可能刚睡醒，等一下再试');
     throw e;
