@@ -641,13 +641,14 @@
   @media (prefers-reduced-motion: reduce){ .wb-star.fresh{ animation:none; } }
   /* 长按一段、一封信：弹出 Jes 的章 */
   .wbp-note, .wb-letter{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-  .wb-stampmenu{ --c-claude:#8A4B2A; --c-muse:#2F5560; --c-jes:#5B3F68; --red:#9A3A2C; --paper:#E9DDBF; --ink-soft:#5E4E3A; /* 挂在工作台外面，自己带上纸和墨水的颜色 */
-    position:fixed; z-index:80; display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:10px;
-    background: var(--paper); box-shadow: 0 6px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(70,52,30,.18); }
+  .wb-stampmenu{ --c-claude:#E3A47E; --c-muse:#93B9C3; --c-jes:#C9AEDB; --red:#E8A184; --ink-soft: rgba(239,230,212,.68); /* 挂在工作台外面，自己带上夜里那套墨水色 */
+    position:fixed; z-index:80; display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:14px;
+    background: rgba(20,19,15,.86); -webkit-backdrop-filter: blur(18px) saturate(1.15); backdrop-filter: blur(18px) saturate(1.15);
+    box-shadow: 0 8px 28px rgba(0,0,0,.5), inset 0 0 0 1px rgba(239,230,212,.15); }
   .wb-stampmenu button{ background:none; border:none; padding:2px; cursor:pointer; font-family:inherit; }
   .wb-stampmenu .wb-seal{ filter:none; mix-blend-mode:normal; opacity:.9; }
-  .wb-stampmenu button.on .wb-seal{ opacity:1; box-shadow: 0 0 0 2px rgba(91,63,104,.25); }
-  .wb-stampmenu .copy{ font-size:11px; color: var(--ink-soft); border-left:1px solid rgba(70,52,30,.2); padding-left:12px; }
+  .wb-stampmenu button.on .wb-seal{ opacity:1; box-shadow: 0 0 0 2px rgba(201,174,219,.3); }
+  .wb-stampmenu .copy{ font-size:11px; color: var(--ink-soft); border-left:1px solid rgba(239,230,212,.18); padding-left:12px; }
   .wb-task.leaving .title{ text-decoration: line-through; color: var(--ink-faint); }
   .wb-task.leaving{ transition: opacity .5s .35s; opacity:0; }
   /* 打勾的小方框：点的范围比框大一圈 */
@@ -3265,15 +3266,18 @@ function wbSeals(x, cls){
 }
 // 长按（电脑上右键）：0.5 秒，手指挪动就不算；长按之后紧跟的那一下点击不触发
 function wbLongPress(el, fn){
-  let timer = null, x0 = 0, y0 = 0;
+  let timer = null, x0 = 0, y0 = 0, fired = false;
   const cancel = () => { clearTimeout(timer); timer = null; };
-  el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; cancel(); timer = setTimeout(() => { timer = null; el._lp = Date.now(); fn(x0, y0); }, 500); }, { passive: true });
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; fired = false; cancel(); timer = setTimeout(() => { timer = null; fired = true; el._lp = Date.now(); fn(x0, y0); }, 500); }, { passive: true });
   el.addEventListener('touchmove', e => { const t = e.touches[0]; if(Math.abs(t.clientX - x0) > 10 || Math.abs(t.clientY - y0) > 10) cancel(); }, { passive: true });
-  el.addEventListener('touchend', cancel); el.addEventListener('touchcancel', cancel);
+  // 手指按得久、菜单弹出来以后才松开：松手这一刻再记一次，免得松手后补上的那下"点击"把这一段打开成编辑框
+  el.addEventListener('touchend', () => { cancel(); if(fired) el._lp = Date.now(); }); el.addEventListener('touchcancel', cancel);
   el.addEventListener('contextmenu', e => { e.preventDefault(); el._lp = Date.now(); fn(e.clientX, e.clientY); });
 }
 const wbJustLong = el => el._lp && Date.now() - el._lp < 700;
 // 弹出 Jes 的章：target = { on, task_id, note_id, letter_id }，item = 那一段 / 那封信
+let wbLastTouchEnd = 0;
+document.addEventListener('touchend', () => { wbLastTouchEnd = Date.now(); }, true);
 function wbStampMenu(x, y, target, item, onDone){
   document.querySelectorAll('.wb-stampmenu').forEach(m => m.remove());
   const mine = (item.stamps || []).find(s => s.by === 'jes');
@@ -3286,7 +3290,9 @@ function wbStampMenu(x, y, target, item, onDone){
   m.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px';
   m.style.top = Math.max(8, y - h - 14) + 'px';
   const close = () => { m.remove(); document.removeEventListener('touchstart', outside, true); document.removeEventListener('mousedown', outside, true); };
-  const outside = e => { if(!m.contains(e.target)) close(); };
+  // 长按弹出菜单后松开手指，浏览器会补发一下"鼠标按下"，以前就是它把菜单当成点了外面关掉的（手机上盖不上章）。
+  // 刚松手的那一下不算；手指真的点外面会先有 touchstart，照样关
+  const outside = e => { if(e.type === 'mousedown' && Date.now() - wbLastTouchEnd < 800) return; if(!m.contains(e.target)) close(); };
   setTimeout(() => { document.addEventListener('touchstart', outside, true); document.addEventListener('mousedown', outside, true); }, 0);
   m.addEventListener('click', async e => {
     const b = e.target.closest('button'); if(!b) return;
@@ -3655,8 +3661,9 @@ function wbRender(){
   if(backHtml !== wbBackHtml || !back.firstChild){
     wbBackHtml = backHtml;
     wbKeepScroll(back, () => { back.innerHTML = backHtml; });
-    back.querySelectorAll('.wb-letter').forEach(el => { const l = wb.letters.find(x => x.id === el.dataset.id);
-      if(l) wbLongPress(el, (x, y) => wbStampMenu(x, y, { on: 'letter', letter_id: l.id }, l, wbRender)); });
+    // 长按时再按编号去找这封信：信没变时不重画、监听也不重挂，30 秒同步换过一份新的 wb 以后，旧的那封就不是纸上这封了（章盖上了却不显示）
+    back.querySelectorAll('.wb-letter').forEach(el => wbLongPress(el, (x, y) => { const l = wb.letters.find(v => v.id === el.dataset.id);
+      if(l) wbStampMenu(x, y, { on: 'letter', letter_id: l.id }, l, wbRender); }));
   }
   if(wbEl('wbCard') && !wbEl('wbCard').classList.contains('gone')) wbRenderCard();
   if(typeof wbBackPill === 'function') requestAnimationFrame(wbBackPill);
@@ -3787,7 +3794,9 @@ function wbRenderPage(){
     const p = document.createElement('div'); p.className = 'wbp-note' + (asking.has(n.id) ? ' asking' : '');
     p.innerHTML = wbBrief(n) + '<span class="wb-who ' + n.by + '">' + (WB_NAME[n.by] || n.by) + '：</span>' + wbParas(n.text) + '<span class="wb-ts">' + wbStamp(n.ts) + (n.editedAt && n.by !== 'jes' ? ' 改过' : '') + '</span>' + (asking.has(n.id) ? '<span class="wb-ask-tag">等你回</span>' : '') + wbStars(n) + wbSeals(n);
     p.addEventListener('click', () => { if(!wbJustLong(p)) wbEditNote(t, n, p); });
-    wbLongPress(p, (x, y) => { if(!p.querySelector('textarea')) wbStampMenu(x, y, { on: 'note', task_id: t.id, note_id: n.id }, n, wbRenderPage); });
+    wbLongPress(p, (x, y) => { if(p.querySelector('textarea')) return;
+      const tt = wb.tasks.find(v => v.id === t.id), nn = tt && (tt.body || []).find(v => v.id === n.id); // 和信一样，按编号找纸上现在这一段
+      if(nn) wbStampMenu(x, y, { on: 'note', task_id: t.id, note_id: n.id }, nn, wbRenderPage); });
     notes.appendChild(p);
   });
   wbWriteSetup(t);
