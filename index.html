@@ -894,6 +894,28 @@
     .wb-roll .glow{ animation:none; }
   }
 
+  /* ==================== 点开的那一页、分工一览、小纸条也换成夜景（12/15） ====================
+     不再是纸：深色毛玻璃的圆角卡片摊在夜景上，墨水色和正面一样换成暗处看得清的那一套 */
+  .wb-page .wb-face, .wb-card .wb-face{
+    --ink:#EFE6D4; --ink-soft: rgba(239,230,212,.68); --ink-faint: rgba(239,230,212,.34); --red:#E8A184;
+    --c-claude:#E3A47E; --c-muse:#93B9C3; --c-jes:#C9AEDB; --graphite: rgba(205,205,198,.62);
+    color: var(--ink); clip-path:none; border-radius:18px;
+    background: rgba(14,13,10,.74); -webkit-backdrop-filter: blur(20px) saturate(1.15); backdrop-filter: blur(20px) saturate(1.15);
+    box-shadow: inset 0 0 0 1px rgba(239,230,212,.13), 0 10px 34px rgba(0,0,0,.5); }
+  .wb-page .wb-margin, .wb-card .wb-margin{ display:none; }
+  .wb-page .wb-inner{ padding-left:20px; }
+  .wb-page .wb-pen{ margin-left:20px; }
+  .wb-card{ background: rgba(4,4,3,.45); }
+  .wb-card .wb-face{ transform:none; }
+  .wb-page .wb-seal, .wb-card .wb-seal{ mix-blend-mode: normal; opacity:.8; } /* 正片叠底在深色上会看不见 */
+  .wbp-title.pencil{ text-shadow:none; }
+  .wbp-note textarea{ background: rgba(239,230,212,.06); color: var(--ink); }
+  .wbp-when input{ color-scheme: dark; }
+  .wbp-sel option{ background:#1E1C17; color:#EFE6D4; }
+  .wb-catch h3 button{ text-decoration-color: rgba(239,230,212,.35); }
+  .wb-page .wb-askdot{ background: radial-gradient(circle at 38% 35%, #F2B79D 0 45%, var(--red) 70%); box-shadow:0 0 0 2px rgba(232,161,132,.18); }
+  .wb-page .wb-ask, .wb-card .wb-ask{ text-decoration-color: rgba(232,161,132,.75); -webkit-text-decoration-color: rgba(232,161,132,.75); }
+
   /* ==================== 电脑脸：宽屏（900px 以上：电脑、横着的 iPad） ====================
      不再画手机框，铺满整个窗口。「信息」左右两栏（左边联系人，右边聊天，像微信电脑版）；
      动态、设置、聊天的内容放在中间一栏，免得一行字太长。手机上（窄屏）这些都不生效 */
