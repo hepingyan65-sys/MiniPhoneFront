@@ -513,15 +513,75 @@
   .wb-long::before{ content:''; position:absolute; left:0; top:3px; bottom:3px; width:2px; border-radius:1px; background: var(--red); opacity:.55; }
   .wb-long .r{ font-family: var(--name-font); font-size:11px; color: var(--ink-soft); margin-left:8px; }
   .wb-gap{ height:10px; }
-  /* 按天分开（右上角的按钮）：每段前面一条细线 + 小字，段和段之间多空一点 */
-  .wb-tools button.on svg{ stroke: var(--red); }
-  .wb-day{ display:flex; align-items:center; gap:8px; margin:16px 0 8px; font-size:10px; letter-spacing:.15em; color: var(--ink-soft); }
-  .wb-day::after{ content:''; flex:1; height:1px; background: var(--ink-faint); opacity:.7; }
-  .wb-day.late, .wb-day.today{ color: var(--red); }
-  .wb-day.today::after{ background: var(--red); opacity:.45; }
-  /* 今天的事：像用荧光笔淡淡涂过一道 */
-  .wb-task.today .title{ display:inline; -webkit-box-decoration-break:clone; box-decoration-break:clone; background: linear-gradient(180deg, transparent 55%, rgba(214,170,60,.38) 55%, rgba(214,170,60,.38) 92%, transparent 92%); }
-  .wb-task.late .date{ font-weight:600; }
+  /* 正面（12/15 改版）：右上「手头 | 月历」；手头 = 今天 / 之后一周 / 长线走到哪了 */
+  .wb-tabs{ margin-left:auto; display:inline-flex; gap:4px; white-space:nowrap; }
+  .wb-tabs button{ padding:3px 5px 4px; font-size:11.5px; letter-spacing:.12em; color: var(--ink-soft); border-bottom:1px solid transparent; }
+  .wb-tabs button.on{ color: var(--ink); border-bottom-color: var(--red); }
+  .wb-sec{ margin:0 0 24px; }
+  .wb-sec-h{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:2px 0 8px; padding-bottom:5px; border-bottom:1px solid var(--ink-faint); font-size:12px; letter-spacing:.14em; color: var(--ink-soft); }
+  .wb-today .wb-sec-h{ font-size:18px; font-weight:600; letter-spacing:.06em; color: var(--ink); border-bottom-color: rgba(154,58,44,.45); }
+  .wb-sec-h .n{ font-size:12px; font-weight:400; letter-spacing:.08em; color: var(--red); white-space:nowrap; }
+  .wb-sub{ font-size:10.5px; letter-spacing:.15em; color: var(--ink-soft); margin:14px 0 4px; }
+  /* 一行：几点写在页边线左边，圆圈勾选框，名字大一号；做完的变灰划掉、留在原位 */
+  .wb-trow{ position:relative; display:flex; align-items:flex-start; gap:8px; padding:6px 0; }
+  .wb-trow .tm{ position:absolute; left:-50px; top:12px; width:35px; text-align:right; font-family: var(--name-font); font-size:13px; color: var(--red); font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .wb-tick{ flex:none; width:32px; height:32px; margin:-3px -4px 0 -7px; display:flex; align-items:center; justify-content:center; }
+  .wb-tick svg{ width:22px; height:22px; fill:none; stroke: var(--ink-soft); stroke-width:1.3; }
+  .wb-tick path{ opacity:0; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; transition: opacity .2s; }
+  .wb-tick.on circle{ fill: rgba(94,78,58,.14); }
+  .wb-tick.on path{ opacity:1; }
+  .wb-trow .main{ flex:1; min-width:0; text-align:left; font-size:16px; line-height:1.45; padding-top:2px; }
+  .wb-trow .title{ font-weight:600; word-break:break-word; transition: color .25s; }
+  .wb-trow .grp{ display:block; font-size:10.5px; line-height:1.4; font-weight:400; letter-spacing:.05em; color: var(--ink-soft); }
+  .wb-trow .wb-circle-note{ display:block; font-size:15px; margin-top:1px; }
+  .wb-trow.circled .title{ text-decoration: underline; text-decoration-color: rgba(154,58,44,.75); text-decoration-thickness:1.5px; text-underline-offset:4px; }
+  .wb-trow.pencil .title{ font-weight:400; color: var(--graphite); }
+  .wb-trow.pencil .wb-tick circle{ stroke: var(--graphite); stroke-dasharray:2.6 2; }
+  .wb-trow.inked .title{ animation: wbInk 1.2s ease-out; }
+  .wb-trow.done .title{ font-weight:400; color: var(--ink-faint); text-decoration: line-through; text-decoration-color: var(--ink-faint); }
+  .wb-trow.done .tm, .wb-trow.done .grp{ color: var(--ink-faint); }
+  .wb-tag{ flex:none; margin-top:5px; font-size:10.5px; line-height:1.6; letter-spacing:.06em; color: var(--red); border:1px solid rgba(154,58,44,.55); border-radius:3px; padding:0 5px; white-space:nowrap; }
+  .wb-trow.small{ padding:3px 0; }
+  .wb-trow.small .main{ font-size:13.5px; }
+  .wb-trow.small .tm{ top:8px; font-size:10.5px; }
+  .wb-trow.small .wb-tick svg{ width:18px; height:18px; }
+  .wb-trow.small .wb-tag{ margin-top:3px; }
+  /* 之后一周：六个小格子排成一条，点一个才展开那天 */
+  .wb-strip{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; }
+  .wb-wcell{ display:flex; flex-direction:column; align-items:center; gap:1px; min-width:0; min-height:76px; padding:6px 2px 7px; border-radius:6px; text-align:center; box-shadow: inset 0 0 0 1px rgba(94,78,58,.28); }
+  .wb-wcell .wd{ font-size:10px; letter-spacing:.04em; color: var(--ink-soft); }
+  .wb-wcell .dt{ font-family: var(--name-font); font-size:12.5px; }
+  .wb-wcell .ct{ font-size:10.5px; color: var(--ink-soft); }
+  .wb-wcell .hint{ max-width:100%; font-size:10px; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-all; }
+  .wb-wcell.due .hint{ color: var(--red); }
+  .wb-wcell.on{ background: rgba(94,78,58,.11); box-shadow: inset 0 0 0 1.3px var(--ink-soft); }
+  .wb-dueline{ display:flex; align-items:baseline; gap:7px; text-align:left; font-size:13.5px; margin:5px 0 6px; }
+  .wb-dueline .wb-tag{ margin-top:0; }
+  /* 长线：名字、勾了几件，下面一根进度条；纸够宽时排成一行 */
+  .wb-lrow{ display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"nm ct" "bar bar"; column-gap:10px; row-gap:5px; width:100%; text-align:left; margin:0 0 14px; }
+  .wb-lrow .nm{ grid-area:nm; font-size:14px; font-weight:600; line-height:1.4; }
+  .wb-lrow .nm .wb-due{ font-size:10.5px; font-weight:400; margin-left:2px; }
+  .wb-lrow .ct{ grid-area:ct; align-self:end; font-family: var(--name-font); font-size:12.5px; color: var(--ink-soft); white-space:nowrap; font-variant-numeric: tabular-nums; }
+  .wb-lrow .bar{ grid-area:bar; height:5px; border-radius:3px; background: rgba(94,78,58,.16); overflow:hidden; }
+  .wb-lrow .bar i{ display:block; height:100%; border-radius:3px; background: var(--red); opacity:.72; }
+  @container (min-width: 520px){
+    .wb-lrow{ grid-template-columns:minmax(0, 1fr) 150px 44px; grid-template-areas:"nm bar ct"; align-items:center; }
+    .wb-lrow .ct{ align-self:center; text-align:right; }
+  }
+  .wb-more{ display:block; margin:12px 0 0; font-size:11.5px; letter-spacing:.08em; color: var(--ink-soft); }
+  /* 月历：周一开头，每天写还剩几件，有截止的右上角一个红点 */
+  .wb-cal-h{ display:flex; align-items:center; justify-content:center; gap:16px; margin:2px 0 10px; font-size:14px; letter-spacing:.08em; }
+  .wb-cal-h button{ width:32px; height:32px; font-family: var(--name-font); font-size:20px; color: var(--ink-soft); }
+  .wb-cal{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:3px; margin-bottom:10px; }
+  .wb-cal .wh{ text-align:center; font-size:10px; color: var(--ink-soft); padding-bottom:4px; }
+  .wb-cday{ position:relative; display:flex; flex-direction:column; align-items:center; min-width:0; aspect-ratio:1 / 1.1; padding-top:5px; border-radius:5px; }
+  .wb-cday .num{ font-family: var(--name-font); font-size:14px; }
+  .wb-cday .ct{ font-size:10px; color: var(--ink-soft); }
+  .wb-cday.past .num{ color: var(--ink-faint); }
+  .wb-cday.today{ box-shadow: inset 0 0 0 1px rgba(154,58,44,.5); }
+  .wb-cday.today .num{ color: var(--red); font-weight:700; }
+  .wb-cday.on{ background: rgba(94,78,58,.12); }
+  .wb-cday .dd{ position:absolute; top:5px; right:5px; width:5px; height:5px; border-radius:50%; background: var(--red); }
   .wb-task{ position:relative; margin:0 0 11px; }
   .wb-task .date{ position:absolute; left:-48px; top:2px; width:40px; text-align:right; font-family: var(--name-font); font-size:11px; color: var(--red); white-space:nowrap; }
   .wb-task .row{ display:flex; align-items:flex-start; gap:7px; }
@@ -968,7 +1028,7 @@
     <div class="wb-stage">
       <div class="wb-sheet" id="wbSheet">
         <div class="wb-face wb-front"><div class="wb-margin"></div>
-          <div class="wb-tools"><button id="wbDaysBtn" aria-label="按天分开"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke-dasharray="2 2.6"/><path d="M4 6h5M4 18h5"/></svg></button><button id="wbRolesBtn" aria-label="分工一览"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></button></div>
+          <div class="wb-tools"><button id="wbRolesBtn" aria-label="分工一览"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></button></div>
           <div class="wb-inner" id="wbFront"></div>
           <div class="wb-fold"></div><button class="wb-flip" id="wbFlip">翻过来 ›</button>
         </div>
@@ -3250,45 +3310,181 @@ function wbMeta(t, withGroup){
   return bits.join(' · ');
 }
 
-/* ---- 按天分开：过期了 / 今天 / 明天 / 这周 / 以后 / 没写日期（日本时间） ---- */
-let wbDays = false;
-try{ wbDays = localStorage.getItem('mp_wb_days') === '1'; }catch(_){}
+/* ---- 正面的样子（12/15 改版）：「手头」= 今天 / 之后一周 / 长线走到哪了；「月历」= 一个月的格子（日本时间） ---- */
 const WB_WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 function wbJpToday(){ // 日本今天的日期，'2026-11-23'
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 function wbAddDays(d, n){ const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
-function wbGroupByDay(items){
-  const today = wbJpToday(), tomorrow = wbAddDays(today, 1);
-  const wd = new Date(today + 'T00:00:00Z').getUTCDay();          // 0 = 周日
-  const sunday = wbAddDays(today, wd === 0 ? 0 : 7 - wd);           // 这周到周日为止
-  const label = (name, d) => name + ' · ' + wbDay(d) + ' ' + WB_WEEK[new Date(d + 'T00:00:00Z').getUTCDay()];
-  const g = {
-    late: { label: '过期了', cls: 'late', list: [] },
-    today: { label: label('今天', today), cls: 'today', list: [] },
-    tomorrow: { label: label('明天', tomorrow), cls: '', list: [] },
-    week: { label: '这周', cls: '', list: [] },
-    later: { label: '以后', cls: '', list: [] },
-    none: { label: '还没排哪天做', cls: '', list: [] }
-  };
-  items.forEach(t => {
-    const s = wbDate(t.start), e = wbDate(t.end);
-    if(!s) return g.none.list.push(t);
-    if(s < today) return (e && e >= today ? g.today : g.late).list.push(t); // 跨到今天的还算今天
-    if(s === today) return g.today.list.push(t);
-    if(s === tomorrow) return g.tomorrow.list.push(t);
-    if(s <= sunday) return g.week.list.push(t);
-    g.later.list.push(t);
-  });
-  return Object.values(g).filter(x => x.list.length);
+const wbWd = d => WB_WEEK[new Date(d + 'T00:00:00Z').getUTCDay()];
+const wbDiff = d => Math.round((new Date(d + 'T00:00:00Z') - new Date(wbJpToday() + 'T00:00:00Z')) / 86400000);
+let wbView = 'desk', wbWeekOpen = '', wbMoreOpen = false, wbCalMonth = '', wbCalPick = '';
+try{ wbView = localStorage.getItem('mp_wb_view') === 'cal' ? 'cal' : 'desk'; }catch(_){}
+// 这件事排在 d 这天吗：从哪天做到哪天（没写「做到」就只有 start 那天）；长线、搁置的不算
+function wbOnDay(t, d){
+  const s = wbDate(t.start); if(!s) return false;
+  const e = wbDate(t.end) || s;
+  return s <= d && d <= e;
 }
-wbEl('wbDaysBtn').classList.toggle('on', wbDays);
-wbEl('wbDaysBtn').addEventListener('click', () => {
-  wbDays = !wbDays;
-  try{ localStorage.setItem('mp_wb_days', wbDays ? '1' : '0'); }catch(_){}
-  wbEl('wbDaysBtn').classList.toggle('on', wbDays);
-  wbRender();
-});
+const wbDayItems = d => wb.tasks.filter(t => t.status !== 'hold' && !wbIsLong(t) && wbOnDay(t, d));
+const wbDueOn = d => wb.tasks.filter(t => t.status === 'todo' && wbDate(t.due) === d);
+// 按几点排：同一天里有几点的按钟点，没写几点的排最后（跨天的事只有第一天算它的钟点）
+function wbClockOn(t, d){ return wbDate(t.start) === d ? wbClock(t.start) : ''; }
+const wbByClock = d => (a, b) => (wbClockOn(a, d) || '99') < (wbClockOn(b, d) || '99') ? -1 : (wbClockOn(a, d) || '99') > (wbClockOn(b, d) || '99') ? 1 : (a.createdAt || 0) - (b.createdAt || 0);
+// 格子里放得下的短名字：「岩佐：小泽略历」→「岩佐」，最多 5 个字
+function wbShort(title){
+  const s = String(title || '').split(/[：:（(·\s]/).filter(Boolean)[0] || String(title || '');
+  const a = Array.from(s); return a.length > 5 ? a.slice(0, 5).join('') + '…' : s;
+}
+// 行尾的红标签：今天 / 明天截止（过了截止还没做的也标出来）
+function wbDueTag(t){
+  if(!t.due || t.status === 'done') return '';
+  const left = wbDiff(wbDate(t.due));
+  return left > 1 ? '' : '<span class="wb-tag">' + (left === 0 ? '今天交' : left === 1 ? '明天交' : '过了 ' + (-left) + ' 天') + '</span>';
+}
+// 一行：圆圈勾选框、几点（写在页边线左边）、事情名字。做完的变灰划掉，留在原位
+function wbDayRow(t, d, opts = {}){
+  const done = t.status === 'done';
+  const div = document.createElement('div');
+  div.className = 'wb-trow' + (done ? ' done' : '') + wbInkClass(t) + (opts.small ? ' small' : '') + (!done && wbCircled(t) ? ' circled' : '');
+  const p = t.parent && wb.tasks.find(x => x.id === t.parent);
+  const tm = opts.date ? wbDay(t.start) : wbClockOn(t, d);
+  div.innerHTML = '<span class="tm">' + tm + '</span>' +
+    '<button class="wb-tick' + (done ? ' on' : '') + '" aria-label="' + (done ? '还没做完' : '做完了') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8 12.4l2.7 2.7L16.2 9.4"/></svg></button>' +
+    '<button class="main"><span class="title">' + wbEsc(t.title) + '</span>' + wbAskDot(t) + wbStars(t, 'mini') +
+    (p ? '<span class="grp">' + wbEsc(p.title) + '</span>' : '') +
+    (!done && wbCircled(t) && t.circle.note ? '<span class="wb-circle-note">' + wbEsc(t.circle.note) + '</span>' : '') + '</button>' + wbDueTag(t);
+  div.querySelector('.main').addEventListener('click', () => wbOpenPage(t.id));
+  div.querySelector('.wb-tick').addEventListener('click', e => wbTick(t, div, e.currentTarget));
+  return div;
+}
+async function wbTick(t, div, btn){
+  t = wb.tasks.find(x => x.id === t.id) || t; // 拿最新的那份：同步后纸没重画时，手里这份可能是旧的
+  const done = t.status !== 'done';
+  div.classList.toggle('done', done); btn.classList.toggle('on', done);
+  try{ await wbSaveTask(t.id, { status: done ? 'done' : 'todo' }); wbRender(); if(wbPageId) wbRenderPage(); }
+  catch(e){ div.classList.toggle('done', !done); btn.classList.toggle('on', !done); wbFlash(e.message); }
+}
+// 某一天的清单（之后一周点开的那天、月历里点的那天）：排在这天的事 + 这天截止、但没排在这天的
+function wbDayList(d){
+  const box = document.createElement('div'); box.className = 'wb-daylist';
+  const list = wbDayItems(d).sort(wbByClock(d));
+  list.forEach(t => box.appendChild(wbDayRow(t, d, { small: true })));
+  wbDueOn(d).filter(t => !list.includes(t)).forEach(t => {
+    const b = document.createElement('button'); b.className = 'wb-dueline';
+    b.innerHTML = '<span class="wb-tag">这天交</span>' + wbEsc(t.title);
+    b.addEventListener('click', () => wbOpenPage(t.id));
+    box.appendChild(b);
+  });
+  if(!box.childNodes.length) box.innerHTML = '<div class="wb-empty">这天没排事。</div>';
+  return box;
+}
+function wbSecHead(left, right, cls){ return '<div class="wb-sec-h' + (cls ? ' ' + cls : '') + '"><span>' + left + '</span>' + (right ? '<span class="n">' + right + '</span>' : '') + '</div>'; }
+
+// 1. 今天
+function wbDeskToday(front, today){
+  const list = wbDayItems(today).sort(wbByClock(today));
+  const left = list.filter(t => t.status !== 'done').length;
+  const sec = document.createElement('section'); sec.className = 'wb-sec wb-today';
+  sec.innerHTML = wbSecHead('今天 ' + wbDay(today) + ' ' + wbWd(today), list.length ? (left ? '还剩 ' + left + ' 件' : '都做完了') : '');
+  list.forEach(t => sec.appendChild(wbDayRow(t, today)));
+  if(!list.length) sec.insertAdjacentHTML('beforeend', '<div class="wb-empty">今天纸上没排事。</div>');
+  // 前几天排了、没勾掉的：不让它们悄悄消失，小一号挂在今天下面
+  const late = wb.tasks.filter(t => t.status === 'todo' && !wbIsLong(t) && t.start && (wbDate(t.end) || wbDate(t.start)) < today).sort(wbByStart);
+  if(late.length){
+    sec.insertAdjacentHTML('beforeend', '<div class="wb-sub">前几天没勾的</div>');
+    late.forEach(t => sec.appendChild(wbDayRow(t, today, { small: true, date: true })));
+  }
+  front.appendChild(sec);
+}
+// 2. 之后一周：明天起 6 个小格子，点一个才展开那天
+function wbDeskWeek(front, today){
+  const days = [1, 2, 3, 4, 5, 6].map(i => wbAddDays(today, i));
+  if(!days.includes(wbWeekOpen)) wbWeekOpen = '';
+  const sec = document.createElement('section'); sec.className = 'wb-sec wb-week';
+  sec.innerHTML = wbSecHead('之后一周');
+  const strip = document.createElement('div'); strip.className = 'wb-strip';
+  days.forEach(d => {
+    const items = wbDayItems(d).filter(t => t.status !== 'done');
+    const dues = wbDueOn(d), hi = items.find(t => t.priority === 'high');
+    const hint = dues.length ? wbShort(dues[0].title) + '交' : hi ? wbShort(hi.title) : '';
+    const b = document.createElement('button');
+    b.className = 'wb-wcell' + (d === wbWeekOpen ? ' on' : '') + (dues.length ? ' due' : '');
+    b.innerHTML = '<span class="wd">' + wbWd(d) + '</span><span class="dt">' + wbDay(d) + '</span>' +
+      '<span class="ct">' + (items.length ? items.length + ' 件' : '·') + '</span><span class="hint">' + wbEsc(hint) + '</span>';
+    b.addEventListener('click', () => { wbWeekOpen = wbWeekOpen === d ? '' : d; wbRender(); });
+    strip.appendChild(b);
+  });
+  sec.appendChild(strip);
+  if(wbWeekOpen){
+    sec.insertAdjacentHTML('beforeend', '<div class="wb-sub">' + wbWd(wbWeekOpen) + ' ' + wbDay(wbWeekOpen) + '</div>');
+    sec.appendChild(wbDayList(wbWeekOpen));
+  }
+  front.appendChild(sec);
+}
+// 3. 长线走到哪了：下面挂的小事勾掉了几件
+function wbDeskLongs(front){
+  const longs = wb.tasks.filter(t => t.status === 'todo' && wbIsLong(t)).sort(wbByStart);
+  if(!longs.length) return;
+  const sec = document.createElement('section'); sec.className = 'wb-sec wb-longs';
+  sec.innerHTML = wbSecHead('长线走到哪了');
+  longs.forEach(t => {
+    const kids = wbChildren(t.id), done = kids.filter(k => k.status === 'done').length;
+    const pct = kids.length ? Math.round(done / kids.length * 100) : 0;
+    const b = document.createElement('button'); b.className = 'wb-lrow';
+    b.innerHTML = '<span class="nm">' + wbEsc(t.title) + wbAskDot(t) + (t.due ? ' ' + wbDue(t) : '') + '</span>' +
+      '<span class="bar"><i style="width:' + pct + '%"></i></span>' +
+      '<span class="ct">' + (kids.length ? done + '/' + kids.length : '还没拆') + '</span>';
+    b.addEventListener('click', () => wbOpenPage(t.id));
+    sec.appendChild(b);
+  });
+  front.appendChild(sec);
+}
+// 最下面收着的：还没排哪天做的、搁置的（不放进上面三块，免得眼花；也不能让它们找不到）
+function wbDeskMore(front){
+  const none = wb.tasks.filter(t => t.status === 'todo' && !wbIsLong(t) && !t.start).sort(wbByStart);
+  const holds = wb.tasks.filter(t => t.status === 'hold').sort(wbByStart);
+  const add = document.createElement('button'); add.className = 'wb-add'; add.textContent = '+ 写一件事';
+  add.addEventListener('click', () => { wbNewParent = ''; wbOpenPage('new'); });
+  front.appendChild(add);
+  if(!none.length && !holds.length) return;
+  const t = document.createElement('button'); t.className = 'wb-more' + (wbMoreOpen ? ' on' : '');
+  t.textContent = [none.length ? '还没排哪天做 ' + none.length : '', holds.length ? '搁置 ' + holds.length : ''].filter(Boolean).join(' · ') + (wbMoreOpen ? ' ⌃' : ' ⌄');
+  t.addEventListener('click', () => { wbMoreOpen = !wbMoreOpen; wbRender(); });
+  front.appendChild(t);
+  if(!wbMoreOpen) return;
+  if(none.length){ front.insertAdjacentHTML('beforeend', '<div class="wb-sub">还没排哪天做</div>'); none.forEach(x => front.appendChild(wbTaskRow(x, { noDate: true }))); }
+  if(holds.length){ front.insertAdjacentHTML('beforeend', '<div class="wb-sub">搁置</div>'); holds.forEach(x => front.appendChild(wbTaskRow(x, { noDate: true }))); }
+}
+// 月历：一个月的格子，每天写几件、有截止的点一个红点；点一天在下面列出来
+function wbCalendar(front, today){
+  const month = wbCalMonth || today.slice(0, 7);
+  const pick = wbCalPick && wbCalPick.slice(0, 7) === month ? wbCalPick : (today.slice(0, 7) === month ? today : '');
+  const [y, m] = month.split('-').map(Number);
+  const first = month + '-01', lead = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7; // 周一开头
+  const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const shift = n => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  const head = document.createElement('div'); head.className = 'wb-cal-h';
+  head.innerHTML = '<button data-n="-1" aria-label="上个月">‹</button><span>' + y + ' 年 ' + m + ' 月</span><button data-n="1" aria-label="下个月">›</button>';
+  head.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { wbCalMonth = shift(+b.dataset.n); wbCalPick = ''; wbRender(); }));
+  front.appendChild(head);
+  const grid = document.createElement('div'); grid.className = 'wb-cal';
+  grid.innerHTML = ['一', '二', '三', '四', '五', '六', '日'].map(w => '<span class="wh">' + w + '</span>').join('') + '<span></span>'.repeat(lead);
+  for(let i = 1; i <= daysIn; i++){
+    const d = month + '-' + String(i).padStart(2, '0');
+    const n = wbDayItems(d).filter(t => t.status !== 'done').length, due = wbDueOn(d).length;
+    const b = document.createElement('button');
+    b.className = 'wb-cday' + (d === today ? ' today' : '') + (d === pick ? ' on' : '') + (d < today ? ' past' : '');
+    b.innerHTML = '<span class="num">' + i + '</span><span class="ct">' + (n ? n : '') + '</span>' + (due ? '<i class="dd"></i>' : '');
+    b.addEventListener('click', () => { wbCalPick = d; wbRender(); });
+    grid.appendChild(b);
+  }
+  front.appendChild(grid);
+  if(pick){ front.insertAdjacentHTML('beforeend', '<div class="wb-sub">' + wbWd(pick) + ' ' + wbDay(pick) + (pick === today ? ' · 今天' : '') + '</div>'); front.appendChild(wbDayList(pick)); }
+  const add = document.createElement('button'); add.className = 'wb-add'; add.textContent = '+ 写一件事';
+  add.addEventListener('click', () => { wbNewParent = ''; wbOpenPage('new'); });
+  front.appendChild(add);
+}
 
 /* ---- 正面：手头的事 ---- */
 function wbTaskRow(t, opts = {}){
@@ -3326,7 +3522,6 @@ function wbKeepScroll(el, swap){
 function wbRender(){
   const realFront = wbEl('wbFront'), back = wbEl('wbBack');
   wbEl('wbRolesBtn').classList.toggle('gone', wbLocked);
-  wbEl('wbDaysBtn').classList.toggle('gone', wbLocked);
   wbEl('wbFlip').classList.toggle('gone', wbLocked);
   if(wbLocked){
     const front = realFront; wbBackHtml = '';
@@ -3345,36 +3540,15 @@ function wbRender(){
     return;
   }
   const front = document.createElement('div'); // 先在旁边画好，和纸上的比一比再决定换不换
-  front.innerHTML = '<div class="wb-head"><h1>On my desk</h1><span class="sub">手头的事</span></div>';
-  const live = wb.tasks.filter(t => t.status === 'todo');
-  const longs = live.filter(wbIsLong).sort(wbByStart);
-  const items = live.filter(t => !wbIsLong(t)).sort(wbByStart);
-  const holds = wb.tasks.filter(t => t.status === 'hold').sort(wbByStart);
-  if(longs.length){
-    front.insertAdjacentHTML('beforeend', '<div class="wb-band">长线</div>');
-    longs.forEach(t => {
-      const b = document.createElement('button'); b.className = 'wb-long';
-      b.innerHTML = wbEsc(t.title) + wbAskDot(t) + '<span class="r">' + (t.start ? wbDay(t.start) + (t.end ? ' – ' + wbDay(t.end) : '') : '') + '</span>' + wbDue(t);
-      b.addEventListener('click', () => wbOpenPage(t.id));
-      front.appendChild(b);
-    });
-    front.insertAdjacentHTML('beforeend', '<div class="wb-gap"></div>');
-  }
-  if(wbDays){
-    const groups = wbGroupByDay(items);
-    groups.forEach(g => {
-      front.insertAdjacentHTML('beforeend', '<div class="wb-day ' + g.cls + '">' + g.label + '</div>');
-      g.list.forEach(t => { const row = wbTaskRow(t); if(g.cls) row.classList.add(g.cls); front.appendChild(row); });
-    });
-  }else items.forEach(t => front.appendChild(wbTaskRow(t)));
-  if(!live.length && !holds.length) front.insertAdjacentHTML('beforeend', '<div class="wb-empty">纸上还空着。</div>');
-  const add = document.createElement('button'); add.className = 'wb-add'; add.textContent = '+ 写一件事';
-  add.addEventListener('click', () => { wbNewParent = ''; wbOpenPage('new'); });
-  front.appendChild(add);
-  if(holds.length){
-    front.insertAdjacentHTML('beforeend', '<div class="wb-band" style="margin-top:18px">搁置</div>');
-    holds.forEach(t => front.appendChild(wbTaskRow(t)));
-  }
+  front.innerHTML = '<div class="wb-head"><h1>On my desk</h1><span class="wb-tabs"><button data-v="desk"' + (wbView === 'desk' ? ' class="on"' : '') + '>手头</button><button data-v="cal"' + (wbView === 'cal' ? ' class="on"' : '') + '>月历</button></span></div>';
+  front.querySelectorAll('.wb-tabs button').forEach(b => b.addEventListener('click', () => {
+    if(wbView === b.dataset.v) return;
+    wbView = b.dataset.v; try{ localStorage.setItem('mp_wb_view', wbView); }catch(_){}
+    wbRender(); realFront.scrollTop = 0;
+  }));
+  const today = wbJpToday();
+  if(wbView === 'cal') wbCalendar(front, today);
+  else{ wbDeskToday(front, today); wbDeskWeek(front, today); wbDeskLongs(front); wbDeskMore(front); }
   if(front.innerHTML !== realFront.innerHTML) wbKeepScroll(realFront, () => realFront.replaceChildren(...front.childNodes));
   // 背面：信
   const backHtml = '<div class="wb-head"><h1>Letters</h1><span class="sub">往来</span></div>' +
