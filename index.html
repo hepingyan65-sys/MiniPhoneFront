@@ -974,33 +974,42 @@
 
   /* ==================== 电脑上的工作台（12/15）：三栏摊开，不用上下划一整条 ====================
      左边信（一直摊开，不卷）、中间今天 + 长线 + 收着的、右边之后一周（每天的事直接列出来）。
-     每一栏自己上下划。只在够宽（1100px 以上）时生效，手机和窄窗口还是原来的一条 */
+     每一栏自己上下划。只在够宽（1100px 以上）时生效，手机和窄窗口还是原来的一条。
+     三栏顶边对齐：最上面一行（On my desk、手头 | 月历）高 --wb-hd，信的木杆挂在这一行下面，和两张卡片的顶边齐平；
+     信和右边的一周都一直铺到底，左右两栏一样宽，中间宽一点 */
   @media (min-width: 1100px){
-    .wb-stage{ padding-left: max(20px, calc(50% - 760px)); padding-right: max(20px, calc(50% - 760px)); }
-    .wb-sheet{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.45fr); grid-template-rows: minmax(0, 1fr); gap:18px; }
-    /* 信那一栏比另外两栏高出一截：做成一幅挂着的绒布，方角，顶上挂着那根木杆（和手机上卷轴的杆子同一根），只是不卷 */
+    .wb{ --wb-hd: 52px; --wb-gap: 26px; }
+    .wb-stage{ padding-left: max(28px, calc(50% - 780px)); padding-right: max(28px, calc(50% - 780px)); }
+    .wb-sheet{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--wb-gap); }
+    /* 信：一幅挂着的绒布，方角，顶上挂着那根木杆（和手机上卷轴的杆子同一根），只是不卷 */
     .wb-roll{ display:none !important; }
-    .wb-rod{ left:-4px; right:auto; width: calc((100% - 18px) / 3.45 + 8px); height:9px; pointer-events:none;
+    .wb-rod{ top: calc(var(--wb-hd) - 3px); left:-5px; right:auto; width: calc((100% - 2 * var(--wb-gap)) / 3.4 + 10px); height:9px; pointer-events:none;
       background: linear-gradient(180deg, #8A6A44, #4A3320 55%, #23170D) !important; } /* 电脑上挂在绒布顶上，亮一点 */
-    .wb-back{ position:relative; inset:auto; top:0; left:0; right:0; bottom:0; grid-column:1; grid-row:1; margin-top:4px;
+    .wb-back{ position:relative; inset:auto; top:0; left:0; right:0; bottom:0; grid-column:1; grid-row:1; margin-top: var(--wb-hd);
       clip-path:none; visibility:visible; pointer-events:auto; transition:none; border-radius:2px; }
-    .wb-back .wb-inner{ padding-top:20px; }
-    .wb-back .wb-inner > .wb-head{ top:-20px; margin-top:-20px; padding-top:20px; }
-    .wb-front{ position:relative; inset:auto; top:0; grid-column:2; grid-row:1; }
-    .wb-front .wb-inner{ display:grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
-      column-gap:18px; overflow:hidden; padding:0; }
-    .wb-front .wb-inner > .wb-head{ grid-column: 1 / -1; position:static; margin:0; padding:10px 50px 10px 4px; transform:none !important; opacity:1 !important; }
-    .wb-col{ min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 2px 30px; }
-    .wb-front .wb-tools{ top:10px; }
+    .wb-back .wb-inner{ padding-top:22px; }
+    .wb-back .wb-inner > .wb-head{ top:-22px; margin-top:-22px; padding-top:22px; transform:none !important; opacity:1 !important; } /* 标题一直在，不跟着划藏起来 */
+    .wb-front{ position:relative; inset:auto; top:0; grid-column: 2 / 4; grid-row:1; }
+    .wb-front .wb-inner{ display:grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: var(--wb-hd) minmax(0, 1fr);
+      column-gap: var(--wb-gap); overflow:hidden; padding:0; }
+    .wb-front .wb-inner > .wb-head{ grid-column: 1 / -1; position:static; margin:0; padding:0 50px 0 4px; align-items:center; transform:none !important; opacity:1 !important; }
+    .wb-front .wb-tools{ top: calc(var(--wb-hd) / 2 - 16px); }
+    .wb-col{ min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 0 2px; }
+    .wb-col > .wb-sec:last-child{ margin-bottom:0; }
+    .wb-col-right > .wb-weeklist{ min-height:100%; } /* 右边那张卡片铺到底，和左边的信底边齐平 */
     /* 右边那一栏：一周里每天一小段 */
-    .wb-wday{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:14px 0 3px; padding-bottom:3px;
+    .wb-wday{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:16px 0 4px; padding-bottom:4px;
       border-bottom:1px solid rgba(239,230,212,.1); font-size:12px; letter-spacing:.1em; color: var(--ink-soft); }
-    .wb-wday:first-of-type{ margin-top:2px; }
+    .wb-wday:first-of-type{ margin-top:4px; }
     .wb-wday b{ font-weight:400; color: var(--ink); font-family: var(--name-font); font-size:13.5px; letter-spacing:.04em; margin-left:6px; }
     .wb-wday .n{ font-size:11px; }
     .wb-wday.due .n{ color: var(--red); }
     .wb-weeklist .wb-daylist .wb-empty{ margin:2px 0 0 44px; font-size:12px; }
+    /* 三张卡片的标题同一个样子（以前今天是大字、之后一周是小字，看着一边重一边轻） */
+    .wb-front .wb-sec-h{ font-size:13px; }
+    .wb-front .wb-today .wb-sec-h{ font-size:17px; }
   }
+
 </style>
 </head>
 <body>
