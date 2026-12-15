@@ -487,19 +487,12 @@
   .wb-top .to-start{ position:absolute; left:6px; top:5px; margin:0; color: rgba(236,226,204,.6); }
   .wb-sync{ position:absolute; right:16px; font-size:10px; color: rgba(236,226,204,.45); letter-spacing:.1em; }
   .wb-stage{ position:relative; z-index:1; flex:1; min-height:0; padding:0 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
-  /* 翻面：两面各自转，不用 preserve-3d。平时朝上的那面完全没有 3D 变换，背过去的那面 visibility:hidden，
-     手指只摸得到看得见的那一面（以前背面叠在正面上面，iPhone 上正面划不动） */
-  .wb-sheet{ position:relative; height:100%; perspective:1600px; }
-  .wb-sheet > .wb-face{ backface-visibility:visible; -webkit-backface-visibility:visible;
-    transition: transform .9s cubic-bezier(.4,.1,.2,1), visibility 0s .3s; } /* .3 秒正好转到侧着，这时候换面 */
-  .wb-sheet.flipped .wb-front{ transform: rotateY(-180deg); visibility:hidden; }
-  .wb-sheet.flipped .wb-back{ transform:none; visibility:visible; }
+  .wb-sheet{ position:relative; height:100%; }
   .wb-face{ position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden;
     clip-path: polygon(0.4% 0.3%,22% 0,48% .4%,73% 0,99.6% .3%,100% 18%,99.6% 44%,100% 71%,99.7% 99.6%,76% 100%,51% 99.6%,27% 100%,0.3% 99.7%,0 76%,.4% 52%,0 27%);
     /* 真的旧纸（Jes 挑的图）盖在上面；图没加载出来时，底下画出来的那张纸还在 */
     background: url('paper.jpg') center / cover no-repeat, linear-gradient(170deg, var(--paper), var(--paper-2)); }
   /* 图里自带颗粒、旧斑和折痕，以前 CSS 画的那些就不要了 */
-  .wb-back{ transform: rotateY(180deg); visibility:hidden; }
   .wb-margin{ position:absolute; left:40px; top:0; bottom:0; width:1px; background: rgba(154,58,44,.35); z-index:1; pointer-events:none; }
   .wb-inner{ position:relative; z-index:1; height:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; -webkit-overflow-scrolling:touch; padding:18px 18px 70px 50px; }
   .wb button{ font-family:inherit; color:inherit; background:none; border:none; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -663,10 +656,6 @@
   .wb-box.on i::after{ content:"✓"; position:absolute; left:1px; top:-6px; font-size:12px; font-style:normal; color: var(--ink); }
   .wb-add{ display:block; margin:8px 0 0; font-family: var(--name-font); font-style:italic; font-size:13px; color: var(--ink-soft); }
   .wb-empty{ font-size:12px; color: var(--ink-soft); margin:8px 0; }
-  .wb-fold{ position:absolute; right:0; bottom:0; width:46px; height:46px; z-index:3; pointer-events:none;
-    background: linear-gradient(135deg, transparent 50%, #C9B48A 50%, #E6D7B5 100%); box-shadow:-3px -3px 6px rgba(0,0,0,.12); }
-  .wb-flip{ position:absolute; right:0; bottom:0; z-index:4; padding:14px 52px 14px 16px !important; font-family: var(--name-font) !important; font-style:italic; font-size:12px; color: var(--ink-soft) !important; }
-  .wb-back .wb-flip{ right:auto; left:44px; padding:14px 16px 14px 6px !important; }
   /* 署名的三种墨水 */
   .wb-who{ font-family: var(--name-font); font-style:italic; font-size:13px; }
   .wb-who.claude{ color: var(--c-claude); } .wb-who.muse{ color: var(--c-muse); } .wb-who.jes{ color: var(--c-jes); }
@@ -804,7 +793,6 @@
   .wb-back, .wb-page .wb-face{ display:flex; flex-direction:column; }
   .wb-back .wb-inner, .wb-page .wb-inner{ flex:1; min-height:0; height:auto; padding-bottom:16px; }
   .wb-back .wb-pen, .wb-page .wb-pen{ position:relative; left:auto; right:auto; bottom:auto; flex:none; margin:0 18px 12px 50px; }
-  .wb-back .wb-flip{ position:relative; left:auto; right:auto; bottom:auto; flex:none; align-self:flex-start; margin:0 0 4px 44px; padding:6px 16px 10px 6px !important; }
   /* 大标题：往下划藏起来，往上划出来（像 Safari 的地址栏）；出来时底下带一层渐淡的纸色，不和下面的字叠 */
   .wb-front .wb-inner > .wb-head, .wb-back .wb-inner > .wb-head{ position:sticky; top:-18px; z-index:2; margin-top:-18px; margin-bottom:4px; padding:18px 40px 18px 0;
     margin-left:-8px; margin-right:-12px; padding-left:8px; /* 比字宽一点，但不盖住左边那根红线 */
@@ -828,8 +816,9 @@
   .wb-front{ --ink:#EFE6D4; --ink-soft: rgba(239,230,212,.68); --ink-faint: rgba(239,230,212,.36); --red:#E8A184;
     --c-claude:#E3A47E; --c-muse:#93B9C3; --c-jes:#C9AEDB; --graphite: rgba(205,205,198,.62);
     background:none; clip-path:none; color: var(--ink); }
-  .wb-front .wb-margin, .wb-front .wb-fold{ display:none; }
-  .wb-front .wb-inner{ padding:14px 12px 76px; }
+  .wb-front .wb-margin{ display:none; }
+  .wb-front{ top:46px; z-index:1; } /* 顶上让给卷起来的那卷信 */
+  .wb-front .wb-inner{ padding:8px 12px 30px; }
   .wb-front .wb-sec{ position:relative; margin:0 0 12px; padding:13px 14px 12px; border-radius:18px;
     background: rgba(16,15,11,.5); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15);
     box-shadow: inset 0 0 0 1px rgba(239,230,212,.12), 0 6px 22px rgba(0,0,0,.22); }
@@ -859,10 +848,51 @@
   .wb-front .wb-inner > .wb-head{ background:none; margin-left:-12px; padding-left:14px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
   .wb-front .wb-tools{ right:10px; }
   .wb-front .wb-tools svg{ filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
-  /* 「翻过来」：右下角一颗小小的雾玻璃胶囊（纸角没了） */
-  .wb-front .wb-flip{ right:14px; bottom:14px; padding:8px 15px 9px !important; border-radius:999px;
-    background: rgba(16,15,11,.55) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    box-shadow: inset 0 0 0 1px rgba(239,230,212,.16); color: rgba(239,230,212,.82) !important; }
+
+  /* ==================== 背面的信改成卷轴（12/15）：墨绿绒布（Jes 挑的 wb-velvet.jpg），平时卷在顶上 ====================
+     上面一根细杆子（.wb-rod）一直挂着；下面那卷（.wb-roll）平时贴着杆子，点一下往下滚到底，绒布跟着展开（clip-path 从上往下露出来）。
+     还是用 .wb-sheet.flipped 表示"信摊开着"，推送、小纸条、回到最新的信这些地方都不用改 */
+  .wb-back{ --ink:#EFE6D4; --ink-soft: rgba(239,230,212,.66); --ink-faint: rgba(239,230,212,.32); --red:#E8A184;
+    --c-claude:#E3A47E; --c-muse:#93B9C3; --c-jes:#C9AEDB; --graphite: rgba(205,205,198,.62);
+    z-index:5; color: var(--ink); top:6px; bottom:16px; left:4px; right:4px; border-radius:2px;
+    background: url('wb-velvet.jpg') center top / cover no-repeat, #1B2515;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 0 40px rgba(0,0,0,.35);
+    clip-path: inset(0 0 100% 0); visibility:hidden; pointer-events:none;
+    transition: clip-path .7s cubic-bezier(.35,.75,.25,1), visibility 0s .7s; }
+  .wb-sheet.flipped .wb-back{ clip-path: inset(0 0 0 0); visibility:visible; pointer-events:auto; transition: clip-path .7s cubic-bezier(.35,.75,.25,1), visibility 0s; }
+  .wb-back .wb-margin{ display:none; }
+  .wb-back .wb-inner{ padding:26px 22px 16px; }
+  .wb-back .wb-inner > .wb-head{ background: linear-gradient(180deg, #1B2515 55%, rgba(27,37,21,0)); -webkit-mask-image:none; mask-image:none; margin-left:-22px; margin-right:-22px; padding-left:22px; padding-top:26px; top:-26px; margin-top:-26px; }
+  .wb-back .wb-letter{ font-size:13.5px; line-height:1.7; margin:0 0 16px; padding-bottom:14px; border-bottom:1px solid rgba(239,230,212,.1); }
+  .wb-back .wb-letter:last-child{ border-bottom:none; }
+  .wb-back .wb-ts{ font-size:10.5px; }
+  .wb-back .wb-ask{ text-decoration-color: rgba(232,161,132,.75); -webkit-text-decoration-color: rgba(232,161,132,.75); }
+  .wb-back .wb-seal{ mix-blend-mode: normal; opacity:.8; } /* 正片叠底在深色布上会看不见 */
+  .wb-back .wb-pen{ margin:0 22px 14px; border-bottom-color: rgba(239,230,212,.25); }
+  .wb-back .wb-jump{ background: rgba(16,15,11,.7) !important; box-shadow: inset 0 0 0 1px rgba(239,230,212,.2); }
+  /* 杆子和那一卷 */
+  .wb-rod{ position:absolute; z-index:6; top:0; left:-4px; right:-4px; height:8px; border-radius:4px;
+    background: linear-gradient(180deg, #6B4E33, #3B2817 60%, #23170D); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+  .wb-rod::before, .wb-rod::after{ content:''; position:absolute; top:-2px; width:12px; height:12px; border-radius:50%; background: radial-gradient(circle at 35% 35%, #D9BE86, #8A6A36 70%); }
+  .wb-rod::before{ left:-4px; } .wb-rod::after{ right:-4px; }
+  .wb-roll{ position:absolute !important; z-index:6; left:0; right:0; top:4px; height:34px; display:flex !important; align-items:center; justify-content:center; gap:8px;
+    border-radius:17px / 12px;
+    background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,0) 35%, rgba(0,0,0,.45)), url('wb-velvet.jpg') center / 300px auto, #1B2515 !important;
+    box-shadow: 0 4px 10px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
+    transition: top .7s cubic-bezier(.35,.75,.25,1); }
+  .wb-sheet.flipped .wb-roll{ top: calc(100% - 38px); }
+  .wb-roll .lb{ font-family: var(--name-font); font-style:italic; font-size:14px; letter-spacing:.08em; color: rgba(239,230,212,.85); }
+  .wb-roll .lb .cjk{ font-family:"Noto Serif SC", serif; font-style:normal; font-size:10.5px; letter-spacing:.2em; margin-left:7px; opacity:.7; }
+  .wb-roll .close-lb{ display:none; font-family:"Noto Serif SC", serif; font-style:normal; font-size:11px; letter-spacing:.25em; }
+  .wb-sheet.flipped .wb-roll .open-lb{ display:none; } .wb-sheet.flipped .wb-roll .close-lb{ display:inline; }
+  /* 有新的信没看：那一卷上亮一点香槟色的光 */
+  .wb-roll .glow{ display:none; width:6px; height:6px; border-radius:50%; background: var(--lamp, #CFC09A); box-shadow:0 0 8px 3px rgba(207,192,154,.55); animation: wbGlow 2.6s ease-in-out infinite; }
+  .wb-roll.new .glow{ display:block; } .wb-sheet.flipped .wb-roll .glow{ display:none; }
+  @keyframes wbGlow{ 50%{ opacity:.45; } }
+  @media (prefers-reduced-motion: reduce){
+    .wb-back, .wb-sheet.flipped .wb-back, .wb-roll{ transition:none; }
+    .wb-roll .glow{ animation:none; }
+  }
 
   /* ==================== 电脑脸：宽屏（900px 以上：电脑、横着的 iPad） ====================
      不再画手机框，铺满整个窗口。「信息」左右两栏（左边联系人，右边聊天，像微信电脑版）；
@@ -1071,14 +1101,15 @@
         <div class="wb-face wb-front"><div class="wb-margin"></div>
           <div class="wb-tools"><button id="wbRolesBtn" aria-label="分工一览"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></button></div>
           <div class="wb-inner" id="wbFront"></div>
-          <div class="wb-fold"></div><button class="wb-flip" id="wbFlip">翻过来 ›</button>
         </div>
         <div class="wb-face wb-back"><div class="wb-margin"></div>
           <div class="wb-inner" id="wbBack"></div>
           <div class="wb-jump-slot"><button class="wb-jump" id="wbBackJump" aria-label="回到最新的信"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6.5 12.5L12 18l5.5-5.5"/></svg></button></div>
           <div class="wb-pen"><textarea id="wbLetterIn" rows="1" placeholder="写点什么……"></textarea><button id="wbLetterSend">落款</button></div>
-          <button class="wb-flip" id="wbFlipBack">‹ 翻回去</button>
         </div>
+        <!-- 卷轴：上面一根杆子挂着，平时卷成一卷挂在顶上；点一下，下面那根轴往下滚，绒布展开，信就在上面 -->
+        <button class="wb-rod" id="wbRod" aria-label="卷起来"></button>
+        <button class="wb-roll" id="wbRoll" aria-label="展开信"><span class="lb open-lb">Letters<span class="cjk">往来</span></span><span class="lb close-lb">卷起来</span><i class="glow"></i></button>
       </div>
     </div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wbInkF"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.35"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
@@ -3566,7 +3597,8 @@ function wbKeepScroll(el, swap){
 function wbRender(){
   const realFront = wbEl('wbFront'), back = wbEl('wbBack');
   wbEl('wbRolesBtn').classList.toggle('gone', wbLocked);
-  wbEl('wbFlip').classList.toggle('gone', wbLocked);
+  ['wbRod', 'wbRoll'].forEach(id => wbEl(id).classList.toggle('gone', wbLocked));
+  wbLetterGlow();
   if(wbLocked){
     const front = realFront; wbBackHtml = '';
     front.innerHTML = '<div class="wb-head"><h1>Locked</h1><span class="sub">这张纸上了锁</span></div>' +
@@ -3879,14 +3911,24 @@ wbEl('wbLetterSend').addEventListener('click', async () => {
   }catch(e){ wbFlash(e.message); }
 });
 
-/* ---- 翻面 ---- */
+/* ---- 卷轴：展开 / 卷起来（名字还叫 flip，推送、小纸条都调它） ---- */
+// 那一卷上的小光：克克写了她还没展开看过的信（mp_wb_letters_seen 记着展开时最新那封的时间）
+var wbLettersSeen = Number(localStorage.getItem('mp_wb_letters_seen')) || 0;
+const wbLastAiLetter = () => Math.max(0, ...(wb.letters || []).filter(l => l.by && l.by !== 'jes').map(l => l.ts || 0));
+if(!wbLettersSeen){ wbLettersSeen = wbLastAiLetter(); try{ localStorage.setItem('mp_wb_letters_seen', String(wbLettersSeen)); }catch(_){} } // 第一次：以前的都算看过
+function wbLetterGlow(){
+  if(wbLettersSeen === undefined) return; // 页面刚载入、下面那几行还没跑到
+  if(wbEl('wbSheet').classList.contains('flipped')) wbLettersSeen = Math.max(wbLettersSeen, wbLastAiLetter()), localStorage.setItem('mp_wb_letters_seen', String(wbLettersSeen));
+  wbEl('wbRoll').classList.toggle('new', wbLastAiLetter() > wbLettersSeen);
+}
 function wbFlipTo(back){
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   wbEl('wbSheet').classList.toggle('flipped', back);
-  if(back) setTimeout(() => { const b = wbEl('wbBack'); b.scrollTop = b.scrollHeight; wbBackReturn = 0; wbBackPill(); }, 50); // 翻过来先看到最新的信
+  wbLetterGlow();
+  if(back) setTimeout(() => { const b = wbEl('wbBack'); b.scrollTop = b.scrollHeight; wbBackReturn = 0; wbBackPill(); }, 50); // 展开先看到最新的信
 }
-wbEl('wbFlip').addEventListener('click', () => wbFlipTo(true));
-wbEl('wbFlipBack').addEventListener('click', () => wbFlipTo(false));
+wbEl('wbRoll').addEventListener('click', () => wbFlipTo(!wbEl('wbSheet').classList.contains('flipped')));
+wbEl('wbRod').addEventListener('click', () => { if(wbEl('wbSheet').classList.contains('flipped')) wbFlipTo(false); });
 wbEl('wbPageClose').addEventListener('click', wbClosePage);
 
 /* ---- 分工一览 + 归档 ---- */
@@ -3980,7 +4022,7 @@ function enterWb(){
   startAnim = startEl.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.14)' }], { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)' });
   startAnim.onfinish = done;
 }
-function leaveWb(){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); wbEl('wb').classList.add('gone'); wbEl('wbSheet').classList.remove('flipped'); clearInterval(wbPoll); wbPoll = null; } // 离开时翻回正面，下次从封面进来先看到手头的事
+function leaveWb(){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); wbEl('wb').classList.add('gone'); wbEl('wbSheet').classList.remove('flipped'); clearInterval(wbPoll); wbPoll = null; } // 离开时把信卷起来，下次从封面进来先看到手头的事
 // 点了克克、Muse 写东西的推送：不管在哪，直接摊开这张纸（是信的话翻到背面），不播封面动画
 function openWbFromPush(back){
   if(startAnim){ startAnim.cancel(); startAnim = null; }
