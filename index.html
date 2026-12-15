@@ -873,7 +873,7 @@
   .wb-back .wb-jump{ background: rgba(16,15,11,.7) !important; box-shadow: inset 0 0 0 1px rgba(239,230,212,.2); }
   /* 杆子和那一卷 */
   .wb-rod{ position:absolute; z-index:6; top:0; left:-4px; right:-4px; height:8px; border-radius:4px;
-    background: linear-gradient(180deg, #6B4E33, #3B2817 60%, #23170D); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+    background: linear-gradient(180deg, #6B4E33, #3B2817 60%, #23170D) !important; box-shadow: 0 2px 4px rgba(0,0,0,.5); } /* 杆子是个按钮：要 !important，不然被 .wb button 的 background:none 盖掉，只剩两头的小球 */
   .wb-rod::before, .wb-rod::after{ content:''; position:absolute; top:-2px; width:12px; height:12px; border-radius:50%; background: radial-gradient(circle at 35% 35%, #D9BE86, #8A6A36 70%); }
   .wb-rod::before{ left:-4px; } .wb-rod::after{ right:-4px; }
   .wb-roll{ position:absolute !important; z-index:6; left:0; right:0; top:4px; height:34px; display:flex !important; align-items:center; justify-content:center; gap:8px;
@@ -970,6 +970,36 @@
     .wb{ inset:0; border-radius:0; padding-top: env(safe-area-inset-top, 0px); }
     .wb-stage, .wb-page{ padding-left: max(12px, calc(50% - 320px)); padding-right: max(12px, calc(50% - 320px)); }
     .wb-card .wb-face{ max-width:560px; }
+  }
+
+  /* ==================== 电脑上的工作台（12/15）：三栏摊开，不用上下划一整条 ====================
+     左边信（一直摊开，不卷）、中间今天 + 长线 + 收着的、右边之后一周（每天的事直接列出来）。
+     每一栏自己上下划。只在够宽（1100px 以上）时生效，手机和窄窗口还是原来的一条 */
+  @media (min-width: 1100px){
+    .wb-stage{ padding-left: max(20px, calc(50% - 760px)); padding-right: max(20px, calc(50% - 760px)); }
+    .wb-sheet{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.45fr); grid-template-rows: minmax(0, 1fr); gap:18px; }
+    /* 信那一栏比另外两栏高出一截：做成一幅挂着的绒布，方角，顶上挂着那根木杆（和手机上卷轴的杆子同一根），只是不卷 */
+    .wb-roll{ display:none !important; }
+    .wb-rod{ left:-4px; right:auto; width: calc((100% - 18px) / 3.45 + 8px); height:9px; pointer-events:none;
+      background: linear-gradient(180deg, #8A6A44, #4A3320 55%, #23170D) !important; } /* 电脑上挂在绒布顶上，亮一点 */
+    .wb-back{ position:relative; inset:auto; top:0; left:0; right:0; bottom:0; grid-column:1; grid-row:1; margin-top:4px;
+      clip-path:none; visibility:visible; pointer-events:auto; transition:none; border-radius:2px; }
+    .wb-back .wb-inner{ padding-top:20px; }
+    .wb-back .wb-inner > .wb-head{ top:-20px; margin-top:-20px; padding-top:20px; }
+    .wb-front{ position:relative; inset:auto; top:0; grid-column:2; grid-row:1; }
+    .wb-front .wb-inner{ display:grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+      column-gap:18px; overflow:hidden; padding:0; }
+    .wb-front .wb-inner > .wb-head{ grid-column: 1 / -1; position:static; margin:0; padding:10px 50px 10px 4px; transform:none !important; opacity:1 !important; }
+    .wb-col{ min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 2px 30px; }
+    .wb-front .wb-tools{ top:10px; }
+    /* 右边那一栏：一周里每天一小段 */
+    .wb-wday{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:14px 0 3px; padding-bottom:3px;
+      border-bottom:1px solid rgba(239,230,212,.1); font-size:12px; letter-spacing:.1em; color: var(--ink-soft); }
+    .wb-wday:first-of-type{ margin-top:2px; }
+    .wb-wday b{ font-weight:400; color: var(--ink); font-family: var(--name-font); font-size:13.5px; letter-spacing:.04em; margin-left:6px; }
+    .wb-wday .n{ font-size:11px; }
+    .wb-wday.due .n{ color: var(--red); }
+    .wb-weeklist .wb-daylist .wb-empty{ margin:2px 0 0 44px; font-size:12px; }
   }
 </style>
 </head>
@@ -3522,6 +3552,20 @@ function wbDeskWeek(front, today){
   }
   front.appendChild(sec);
 }
+// 2'. 电脑上（够宽时）右边那一栏：之后一周竖着排，每天的事直接列出来，不用点
+const wbWideMQ = window.matchMedia ? matchMedia('(min-width: 1100px)') : null; // 和 CSS 里「电脑上的工作台」一致
+const wbWide = () => !!(wbWideMQ && wbWideMQ.matches);
+function wbDeskWeekList(front, today){
+  const sec = document.createElement('section'); sec.className = 'wb-sec wb-week wb-weeklist';
+  sec.innerHTML = wbSecHead('之后一周');
+  [1, 2, 3, 4, 5, 6].map(i => wbAddDays(today, i)).forEach(d => {
+    const left = wbDayItems(d).filter(t => t.status !== 'done').length, dues = wbDueOn(d).length;
+    sec.insertAdjacentHTML('beforeend', '<div class="wb-wday' + (dues ? ' due' : '') + '"><span>' + wbWd(d) + '<b>' + wbDay(d) + '</b></span><span class="n">' +
+      [left ? left + ' 件' : '', dues ? dues + ' 件交' : ''].filter(Boolean).join(' · ') + '</span></div>');
+    sec.appendChild(wbDayList(d));
+  });
+  front.appendChild(sec);
+}
 // 3. 长线走到哪了：下面挂的小事勾掉了几件
 function wbDeskLongs(front){
   const longs = wb.tasks.filter(t => t.status === 'todo' && wbIsLong(t)).sort(wbByStart);
@@ -3651,9 +3695,20 @@ function wbRender(){
     wbRender(); realFront.scrollTop = 0;
   }));
   const today = wbJpToday();
-  if(wbView === 'cal') wbCalendar(front, today);
+  const col = cls => { const c = document.createElement('div'); c.className = 'wb-col ' + cls; front.appendChild(c); return c; };
+  if(wbWide()){ // 电脑上：中间今天 + 长线 + 收着的（或者月历），右边一直是之后一周
+    const mid = col('wb-col-mid');
+    if(wbView === 'cal') wbCalendar(mid, today);
+    else{ wbDeskToday(mid, today); wbDeskLongs(mid); wbDeskMore(mid); }
+    wbDeskWeekList(col('wb-col-right'), today);
+  }
+  else if(wbView === 'cal') wbCalendar(front, today);
   else{ wbDeskToday(front, today); wbDeskWeek(front, today); wbDeskLongs(front); wbDeskMore(front); }
-  if(front.innerHTML !== realFront.innerHTML) wbKeepScroll(realFront, () => realFront.replaceChildren(...front.childNodes));
+  if(front.innerHTML !== realFront.innerHTML){
+    const keep = {}; realFront.querySelectorAll('.wb-col').forEach(c => { keep[c.className] = c.scrollTop; }); // 每一栏自己划到哪儿了，换完放回去
+    wbKeepScroll(realFront, () => realFront.replaceChildren(...front.childNodes));
+    realFront.querySelectorAll('.wb-col').forEach(c => { if(keep[c.className]) c.scrollTop = keep[c.className]; });
+  }
   // 背面：信
   const backHtml = '<div class="wb-head"><h1>Letters</h1><span class="sub">往来</span></div>' +
     (wb.letters.length ? '' : '<div class="wb-empty">还没有人写信。</div>') +
@@ -3953,6 +4008,7 @@ function wbLetterGlow(){
   wbEl('wbRoll').classList.toggle('new', wbLastAiLetter() > wbLettersSeen);
 }
 function wbFlipTo(back){
+  if(wbWide()) back = true; // 电脑上信一直摊在左边，不卷
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   wbEl('wbSheet').classList.toggle('flipped', back);
   wbLetterGlow();
@@ -4045,6 +4101,7 @@ function enterWb(){
   const w = wbEl('wb');
   w.classList.remove('gone');
   wbRender(); wbSync('enter');
+  if(wbWide()) wbFlipTo(true);
   clearInterval(wbPoll); wbPoll = setInterval(() => { if(!w.classList.contains('gone') && document.visibilityState === 'visible') wbSync(); }, 30000);
   if(startAnim){ startAnim.cancel(); startAnim = null; }
   const done = () => { startEl.classList.add('gone'); startAnim = null; };
@@ -4055,6 +4112,12 @@ function enterWb(){
 }
 function leaveWb(){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); wbEl('wb').classList.add('gone'); wbEl('wbSheet').classList.remove('flipped'); clearInterval(wbPoll); wbPoll = null; } // 离开时把信卷起来，下次从封面进来先看到手头的事
 // 点了克克、Muse 写东西的推送：不管在哪，直接摊开这张纸（是信的话翻到背面），不播封面动画
+// 窗口拉宽、拉窄跨过 1100px：换排法，信摊开 / 卷回去
+if(wbWideMQ && wbWideMQ.addEventListener) wbWideMQ.addEventListener('change', () => {
+  wbEl('wbSheet').classList.toggle('flipped', wbWide());
+  wbLetterGlow();
+  if(!wbEl('wb').classList.contains('gone')) wbRender();
+});
 function openWbFromPush(back){
   if(startAnim){ startAnim.cancel(); startAnim = null; }
   startEl.classList.add('gone');
